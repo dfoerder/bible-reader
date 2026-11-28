@@ -556,6 +556,13 @@ const I18N={
   germanTranslation:{de:'Deutsche Übersetzung',en:'German translation'},
   germanTranslationHint:{de:'Sonst erscheint der Vers der Hilfsbibel erst beim Aufklappen.',en:'Otherwise the helper Bible verse appears only when you expand a verse.'},
   showAllDeVerses:{de:'Verse der Hilfsbibel immer einblenden',en:'Always show helper Bible verses'},
+  showXref:{de:'Querverweise beim Antippen der Versnummer',en:'Cross-references when tapping a verse number',es:'Referencias cruzadas al tocar el número de versículo',it:'Riferimenti incrociati toccando il numero del versetto',fr:'Références croisées en touchant le numéro du verset'},
+  helpXref:{de:'Tippst du auf eine Versnummer, erscheinen unter dem Vers Bibelstellen zum selben Thema – aus dem „Treasury of Scripture Knowledge“ (19. Jh., gemeinfrei). Bei der englischen Bibel steht davor das Stichwort, auf das sich die Stellen beziehen. Antippen zeigt die Stelle, „Zum Kapitel“ springt hin.',en:'When you tap a verse number, passages on the same topic appear below the verse – from the “Treasury of Scripture Knowledge” (19th century, public domain). In the English Bible, each group starts with the keyword it refers to. Tap a passage to read it, “Go to chapter” jumps there.',es:'Si tocas el número de un versículo, debajo aparecen pasajes sobre el mismo tema, tomados del «Treasury of Scripture Knowledge» (siglo XIX, dominio público). Toca un pasaje para leerlo; «Ir al capítulo» te lleva allí.',it:'Se tocchi il numero di un versetto, sotto compaiono passi sullo stesso tema, dal «Treasury of Scripture Knowledge» (XIX secolo, pubblico dominio). Tocca un passo per leggerlo; «Vai al capitolo» ti porta lì.',fr:'Quand tu touches le numéro d’un verset, des passages sur le même thème s’affichent dessous, tirés du « Treasury of Scripture Knowledge » (XIXe siècle, domaine public). Touche un passage pour le lire ; « Aller au chapitre » t’y amène.'},
+  xrefMore:{de:'+{n} weitere',en:'+{n} more',es:'+{n} más',it:'+{n} altri',fr:'+{n} autres'},
+  xrefOpenChapter:{de:'Zum Kapitel',en:'Go to chapter',es:'Ir al capítulo',it:'Vai al capitolo',fr:'Aller au chapitre'},
+  xrefBack:{de:'zurück zu {r}',en:'back to {r}',es:'volver a {r}',it:'torna a {r}',fr:'retour à {r}'},
+  xrefMissing:{de:'Diesen Vers gibt es in dieser Übersetzung nicht.',en:'This verse does not exist in this translation.',es:'Este versículo no existe en esta traducción.',it:'Questo versetto non esiste in questa traduzione.',fr:'Ce verset n’existe pas dans cette traduction.'},
+  xrefLoadFailed:{de:'Konnte nicht geladen werden (offline?).',en:'Could not be loaded (offline?).',es:'No se pudo cargar (¿sin conexión?).',it:'Impossibile caricare (offline?).',fr:'Impossible de charger (hors ligne ?).'},
   wordTranslations:{de:'Wortübersetzungen',en:'Word translations'},
   autoShowTranslations:{de:'Übersetzungen automatisch anzeigen',en:'Show translations automatically'},
   autoShowTranslationsHint:{de:'Aus: Übersetzungen erscheinen nur, wenn man ein Wort antippt.',en:'Off: translations appear only when you tap a word.'},
@@ -3045,6 +3052,7 @@ async function downloadTranslation(id,onProgress){
   await purgeOnDemand(tr.files);
   const inst=getInstalled();inst[id]=tr.version;rawLSset(INSTALLED_KEY,inst);
   try{navigator.storage?.persist?.()}catch(e){}
+  if(id!==XREF_ID)ensureXrefOffline(); // Querverweise mit der ersten Übersetzung offline mitnehmen
 }
 async function removeTranslation(id){
   if(HAS_CACHES)for(const k of await caches.keys())if(k.startsWith(BD+id+'-'))await caches.delete(k);
@@ -3211,6 +3219,47 @@ async function fetchDe(nr,hilfsId){
     }
   }catch(e){}
   return null;
+}
+
+// ─── Querverweise: Treasury of Scripture Knowledge (TSK, gemeinfrei) ─────
+// Daten im Daten-Repo unter xref/tsk/<nr>_tsk.json (Katalog-ID XREF_ID, erzeugt mit
+// tools/build_tsk.py): {chapters:{ch:{v:[[Stichwort,[Verweis,…]],…]}}}. Stichwörter
+// sind KJV-Englisch; Verweise "b.c.v", "b.c.v-v" oder "b.c.v-c.v" in KJV-Zählung,
+// Buchnummern 1–66 wie books.nr. Angezeigt wird der Zielvers in der Hauptbibel
+// (wie die Hilfsbibel: einfach nach Kapitel/Vers, ohne Verszählungs-Abbildung).
+// Offline: ensureXrefOffline lädt die Daten mit, sobald eine Übersetzung offline ist.
+const XREF_ID='xref-tsk',XREF_DIR='bibles/xref/tsk/';
+const _xrefCache={};
+async function fetchXref(nr){
+  if(nr in _xrefCache)return _xrefCache[nr];
+  try{const r=await dataFetch(XREF_DIR+nr+'_tsk.json');if(r.ok)return _xrefCache[nr]=(await r.json()).chapters||{};}catch(e){}
+  return null; // nicht merken: beim nächsten Mal erneut versuchen (z.B. wieder online)
+}
+function parseXref(s){
+  const [a,b]=s.split('-'),[bk,c,v]=a.split('.').map(Number);
+  let c2=c,v2=v;
+  if(b){const p=b.split('.').map(Number);if(p.length===2){c2=p[0];v2=p[1];}else v2=p[0];}
+  return {bk,c,v,c2,v2};
+}
+// Verse eines Verweises aus der Hauptbibel; lange Bereiche gekürzt (more=true).
+async function xrefVerses(r,max=10){
+  const book=await fetchBook(r.bk),out=[];let more=false;
+  for(const ch of book.chapters){
+    if(ch.number<r.c||ch.number>r.c2)continue;
+    for(const vs of ch.verses){
+      if(ch.number===r.c&&vs.n<r.v)continue;
+      if(ch.number===r.c2&&vs.n>r.v2)continue;
+      if(out.length>=max){more=true;break;}
+      out.push({c:ch.number,n:vs.n,text:vs.text});
+    }
+    if(more)break;
+  }
+  return {verses:out,more};
+}
+async function ensureXrefOffline(){
+  const tr=CATALOG?.translations?.[XREF_ID];
+  if(!tr||getInstalled()[XREF_ID]===tr.version)return;
+  try{await downloadTranslation(XREF_ID);}catch(e){}
 }
 
 async function loadData(){
@@ -4107,6 +4156,13 @@ function App({data}){
   const [deBook,setDeBook]=useState(null);
   const [expandedVerses,setExpandedVerses]=useState(new Set());
   const [showAllDe,setShowAllDe]=useState(LS.get('bible-show-all-de')===true);
+  // Querverweise (TSK): erscheinen unter einem Vers, wenn man seine Versnummer antippt
+  const [showXref,setShowXref]=useState(LS.get('bible-show-xref')!==false);
+  const changeShowXref=v=>{setShowXref(v);LS.set('bible-show-xref',v)};
+  const [xrefBook,setXrefBook]=useState(null);       // {nr, chapters} des offenen Buchs
+  const [xrefAll,setXrefAll]=useState(new Set());     // aufgeklappte lange Verweislisten "v_k"
+  const [xrefOpen,setXrefOpen]=useState(null);        // Vorschau {r,label,verses,more,err}
+  const [xrefBack,setXrefBack]=useState(null);        // Rücksprung {bi,ci,v,label} nach einem Sprung
   const changeShowAllDe=useCallback(v=>{setShowAllDe(v);LS.set('bible-show-all-de',v);if(!v)setExpandedVerses(new Set())},[]);
   const [dePrompt,setDePrompt]=useState(null);
   const [showResetDialog,setShowResetDialog]=useState(false);
@@ -4244,6 +4300,35 @@ function App({data}){
   const currentChapter=loadedBook?.chapters?.[chapIdx]||null;
   const chapNum=currentChapter?.number;
   const verses=currentChapter?.verses||[];
+
+  // ── Querverweise ──
+  useEffect(()=>{
+    if(!showXref||!bookNr||(phase!=='reading'&&phase!=='quiz'))return;
+    if(xrefBook?.nr===bookNr)return;
+    let live=true;
+    fetchXref(bookNr).then(ch=>{if(live&&ch)setXrefBook({nr:bookNr,chapters:ch})});
+    return()=>{live=false};
+  },[showXref,bookNr,phase]);// eslint-disable-line
+  // Bei schon offline gespeicherten Bibeln die Querverweise nachladen (bzw. aktualisieren)
+  useEffect(()=>{if(Object.keys(getInstalled()).some(k=>k!==XREF_ID))loadCatalog().then(ensureXrefOffline)},[]);
+  const xrefSep=INSTANCE.langCode==='de'?',':':';
+  const xrefLabel=(r,b)=>`${bookAbbr(b.name)} ${r.c}${xrefSep}${r.v}${r.c2!==r.c?`–${r.c2}${xrefSep}${r.v2}`:r.v2!==r.v?`–${r.v2}`:''}`;
+  const openXref=async(r,fromV)=>{
+    const b=books.find(x=>x.nr===r.bk);if(!b)return;
+    const label=xrefLabel(r,b);
+    setXrefOpen({r,label,fromV,verses:null});
+    try{const res=await xrefVerses(r);setXrefOpen(o=>o&&o.label===label?{...o,...res}:o);}
+    catch(e){setXrefOpen(o=>o&&o.label===label?{...o,verses:[],err:true}:o);}
+  };
+  const jumpXref=()=>{
+    const r=xrefOpen?.r;if(!r)return;
+    const bi=books.findIndex(x=>x.nr===r.bk);if(bi<0)return;
+    const from=xrefOpen.fromV||visibleVerseRef.current||1;
+    setXrefBack({bi:bookIdx,ci:chapIdx,v:from,label:`${bookAbbr(bookName)} ${chapNum}${xrefSep}${from}`});
+    setXrefOpen(null);
+    openChapter(bi,r.c-1);
+    setTimeout(()=>scrollVerseIntoView(r.v),500);
+  };
 
   useEffect(()=>{if(autoPlayRef.current&&verses.length>0){autoPlayRef.current=false;setTimeout(()=>tts.speakChapter(verses),600)}},[verses]);
 
@@ -5191,6 +5276,10 @@ function App({data}){
             <input type="checkbox" checked={showAllDe} onChange={()=>changeShowAllDe(!showAllDe)}/>
             <span style={S.toggleLabel}><HelpText help={t('germanTranslationHint')}>{t('showAllDeVerses')}</HelpText></span>
           </label>
+          <label style={{...S.toggleRow,marginTop:6}}>
+            <input type="checkbox" checked={showXref} onChange={()=>changeShowXref(!showXref)}/>
+            <span style={S.toggleLabel}><HelpText help={t('helpXref')}>{t('showXref')}</HelpText></span>
+          </label>
         </div>
         {INSTANCE.hasAnno&&<div style={S.settingsGroup}>
           <span style={S.settingsLabel}><HelpText help={t('helpGloss')}>{t('glossSetting')}</HelpText></span>
@@ -5558,6 +5647,10 @@ function App({data}){
             <input type="checkbox" checked={showAllDe} onChange={()=>changeShowAllDe(!showAllDe)}/>
             <span style={S.toggleLabel}><HelpText help={t('germanTranslationHint')}>{t('showAllDeVerses')}</HelpText></span>
           </label>
+          <label style={{...S.toggleRow,marginTop:6}}>
+            <input type="checkbox" checked={showXref} onChange={()=>changeShowXref(!showXref)}/>
+            <span style={S.toggleLabel}><HelpText help={t('helpXref')}>{t('showXref')}</HelpText></span>
+          </label>
         </div>
         {INSTANCE.hasAnno&&<div>
           <span style={S.settingsLabel}><HelpText help={t('helpGloss')}>{t('glossSetting')}</HelpText></span>
@@ -5710,12 +5803,17 @@ function App({data}){
       </div>}
     </div>}
 
+    {xrefBack&&(xrefBack.bi!==bookIdx||xrefBack.ci!==chapIdx)&&<div style={{textAlign:'left',margin:'0 0 8px'}}>
+      <button onClick={()=>{const bk=xrefBack;setXrefBack(null);openChapter(bk.bi,bk.ci);setTimeout(()=>scrollVerseIntoView(bk.v),500)}} style={S.xrefBackBtn}>← {t('xrefBack').replace('{r}',xrefBack.label)}</button>
+    </div>}
     <div dir={isRtlBook(books[bookIdx]?.nr)?'rtl':undefined} style={{...S.text,fontSize,lineHeight}}>{(()=>{const deSize=fontSizeTr,pillSize=fontSizePill;return verses.map(verse=>{
       const isVA=tts.activeVerse===verse.n;
       let wordIdx=0;
       const useAnno=hasAnno;
       const deText=deBook?.chapters?.[String(chapNum)]?.[String(verse.n)];
       const showDe=showAllDe||expandedVerses.has(verse.n);
+      const xr=showXref&&xrefBook?.nr===bookNr?xrefBook.chapters?.[String(chapNum)]?.[String(verse.n)]:null;
+      const vTap=!!(deText||xr);
       // Satzklammer-Ausdrücke (`parts`) stehen im Deutschen oft weit auseinander:
       // „rief … her". Die Wörter dazwischen bekommen eine gestrichelte Linie, damit
       // das Auge die Klammer verfolgen kann — weiter gestrichelt als die gepunktete
@@ -5735,7 +5833,7 @@ function App({data}){
 
       return(<div key={verse.n} style={{display:'inline'}}>
         <span id={`verse-${verse.n}`} className={isVA?'verse-playing':''}>
-        <sup style={{...S.vNum,...(deText?{cursor:'pointer',textDecoration:'underline'}:{})}} onClick={deText?()=>setExpandedVerses(p=>{const n=new Set(p);n.has(verse.n)?n.delete(verse.n):n.add(verse.n);return n}):undefined}>{verse.n}</sup>
+        <sup style={{...S.vNum,...(vTap?{cursor:'pointer',textDecoration:'underline'}:{})}} onClick={vTap?()=>setExpandedVerses(p=>{const n=new Set(p);n.has(verse.n)?n.delete(verse.n):n.add(verse.n);return n}):undefined}>{verse.n}</sup>
 
         {verse.text.split(/(\s+)/).map((token,i)=>{
           if(/^\s+$/.test(token))return <span key={i} style={bridgeSpan.has(wordIdx-1)&&bridgeSpan.has(wordIdx)?S.phraseBridge:undefined}> </span>;
@@ -5789,6 +5887,25 @@ function App({data}){
         })}{' '}
       </span>
       {showDe&&deText&&<div dir="auto" style={{...S.deVerse,fontSize:deSize,lineHeight:lineHeightTr,cursor:'pointer'}} onClick={()=>setDePrompt(showAllDe?'hide':'show')}>{deText}</div>}
+      {xr&&expandedVerses.has(verse.n)&&(()=>{
+        // Englische Hauptbibel: TSK-Stichwörter (KJV) mit ihren Verweisen; sonst nur die
+        // Verweise, zusammengefasst (die englischen Stichwörter passen nicht zum Text).
+        const groups=INSTANCE.langCode==='en'?xr:[[null,[...new Set(xr.flatMap(e=>e[1]))]]];
+        const LIMIT=INSTANCE.langCode==='en'?8:16;
+        return(<div dir="ltr" style={{...S.xrefBox,fontSize:deSize}}>
+          {groups.map(([w,refs],k)=>{
+            const key=bookNr+'.'+chapNum+'.'+verse.n+'_'+k,all=xrefAll.has(key);
+            const rs=refs.map(parseXref).filter(r=>books.some(b=>b.nr===r.bk));
+            if(!rs.length)return null;
+            const shown=all?rs:rs.slice(0,LIMIT);
+            return(<div key={k} style={{margin:'1px 0'}}>
+              {w&&<span style={S.xrefWord}>{w}</span>}
+              {shown.map((r,j)=><span key={j} style={S.xrefRef} onClick={()=>openXref(r,verse.n)}>{xrefLabel(r,books.find(b=>b.nr===r.bk))}</span>)}
+              {rs.length>shown.length&&<span style={{...S.xrefRef,textDecoration:'none',color:'var(--t-muted2)'}} onClick={()=>setXrefAll(p=>new Set([...p,key]))}>{t('xrefMore').replace('{n}',rs.length-shown.length)}</span>}
+            </div>);
+          })}
+        </div>);
+      })()}
       </div>);
     })})()}</div>
 
@@ -5816,6 +5933,21 @@ function App({data}){
         <div style={S.speedSliderRow}>
           <input type="range" min="0.2" max="1.0" step="0.05" value={tts.speed} onChange={e=>tts.setSpeed(parseFloat(e.target.value))} style={S.speedSlider}/>
           <span style={S.speedValue}>{tts.speed.toFixed(2)}×</span>
+        </div>
+      </div>
+    </div>}
+
+    {xrefOpen&&<div style={S.deOverlay} onClick={()=>setXrefOpen(null)}>
+      <div style={{...S.deDialog,maxWidth:420,width:'calc(100% - 48px)',textAlign:'left',padding:'18px 20px'}} onClick={e=>e.stopPropagation()}>
+        <p style={{margin:'0 0 10px',fontWeight:700,color:'var(--t-title)',fontSize:16,fontFamily:sans}}>{xrefOpen.label}</p>
+        <div dir={isRtlBook(xrefOpen.r.bk)?'rtl':undefined} style={{maxHeight:'50vh',overflowY:'auto',fontFamily:'var(--t-serif)',fontSize:16,lineHeight:1.55,color:'var(--t-text)'}}>
+          {!xrefOpen.verses?<p style={{color:'var(--t-muted)',fontFamily:sans,fontSize:14,margin:0}}>…</p>
+          :xrefOpen.verses.length===0?<p style={{color:'var(--t-muted)',fontFamily:sans,fontSize:14,margin:0}}>{t(xrefOpen.err?'xrefLoadFailed':'xrefMissing')}</p>
+          :<>{xrefOpen.verses.map((v,i)=><span key={i}><sup style={S.vNum}>{v.c!==xrefOpen.r.c||xrefOpen.r.c2!==xrefOpen.r.c?v.c+xrefSep+v.n:v.n}</sup>{v.text} </span>)}{xrefOpen.more&&<span style={{color:'var(--t-muted)'}}>…</span>}</>}
+        </div>
+        <div style={{...S.deDialogBtns,marginTop:16}}>
+          <button style={S.deDialogBtn} onClick={jumpXref}>{t('xrefOpenChapter')}</button>
+          <button style={{...S.deDialogBtn,...S.deDialogBtnCancel}} onClick={()=>setXrefOpen(null)}>{t('close')}</button>
         </div>
       </div>
     </div>}
@@ -5944,6 +6076,10 @@ const S={
   text:{lineHeight:2.4,textAlign:'justify',hyphens:'auto'},
   vNum:{fontSize:11,color:'var(--t-muted2)',fontWeight:700,marginRight:6,verticalAlign:'super',fontFamily:sans,padding:'2px 2px'},
   deVerse:{display:'block',fontSize:14,color:'var(--t-muted)',fontStyle:'italic',margin:'2px 0 6px 18px',padding:'4px 10px',borderLeft:'3px solid var(--t-border2)',lineHeight:1.6,fontFamily:sans},
+  xrefBox:{display:'block',color:'var(--t-muted)',margin:'2px 0 6px 18px',padding:'4px 10px',borderLeft:'3px solid var(--t-border2)',lineHeight:1.7,fontFamily:sans},
+  xrefWord:{fontStyle:'italic',color:'var(--t-text2)',marginRight:6},
+  xrefRef:{display:'inline-block',marginRight:8,cursor:'pointer',color:'var(--t-primary)',whiteSpace:'nowrap'},
+  xrefBackBtn:{background:'none',border:'1px solid var(--t-border)',borderRadius:14,padding:'4px 12px',fontSize:13,color:'var(--t-text2)',cursor:'pointer',fontFamily:sans},
   deOverlay:{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,0.4)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000},
   deDialog:{background:'var(--t-card,#fff)',borderRadius:12,padding:'24px 28px',maxWidth:300,textAlign:'center',boxShadow:'0 8px 30px rgba(0,0,0,0.3)'},
   deDialogText:{fontSize:16,color:'var(--t-text)',margin:'0 0 20px',fontFamily:sans},
