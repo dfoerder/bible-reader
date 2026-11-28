@@ -557,7 +557,7 @@ const I18N={
   germanTranslationHint:{de:'Sonst erscheint der Vers der Hilfsbibel erst beim Aufklappen.',en:'Otherwise the helper Bible verse appears only when you expand a verse.'},
   showAllDeVerses:{de:'Verse der Hilfsbibel immer einblenden',en:'Always show helper Bible verses'},
   showXref:{de:'Querverweise beim Antippen der Versnummer',en:'Cross-references when tapping a verse number',es:'Referencias cruzadas al tocar el número de versículo',it:'Riferimenti incrociati toccando il numero del versetto',fr:'Références croisées en touchant le numéro du verset'},
-  helpXref:{de:'Tippst du auf eine Versnummer, erscheinen unter dem Vers Bibelstellen zum selben Thema – aus dem „Treasury of Scripture Knowledge“ (19. Jh., gemeinfrei). Bei der englischen Bibel steht davor das Stichwort, auf das sich die Stellen beziehen. Antippen zeigt die Stelle, „Zum Kapitel“ springt hin.',en:'When you tap a verse number, passages on the same topic appear below the verse – from the “Treasury of Scripture Knowledge” (19th century, public domain). In the English Bible, each group starts with the keyword it refers to. Tap a passage to read it, “Go to chapter” jumps there.',es:'Si tocas el número de un versículo, debajo aparecen pasajes sobre el mismo tema, tomados del «Treasury of Scripture Knowledge» (siglo XIX, dominio público). Toca un pasaje para leerlo; «Ir al capítulo» te lleva allí.',it:'Se tocchi il numero di un versetto, sotto compaiono passi sullo stesso tema, dal «Treasury of Scripture Knowledge» (XIX secolo, pubblico dominio). Tocca un passo per leggerlo; «Vai al capitolo» ti porta lì.',fr:'Quand tu touches le numéro d’un verset, des passages sur le même thème s’affichent dessous, tirés du « Treasury of Scripture Knowledge » (XIXe siècle, domaine public). Touche un passage pour le lire ; « Aller au chapitre » t’y amène.'},
+  helpXref:{de:'Tippst du auf eine Versnummer, erscheinen unter dem Vers die wichtigsten Parallelstellen dazu – aus dem „Treasury of Scripture Knowledge“ (19. Jh., gemeinfrei). Antippen zeigt die Stelle, „Zum Kapitel“ springt hin.',en:'When you tap a verse number, the most relevant parallel passages appear below the verse – from the “Treasury of Scripture Knowledge” (19th century, public domain). Tap a passage to read it, “Go to chapter” jumps there.',es:'Si tocas el número de un versículo, debajo aparecen pasajes sobre el mismo tema, tomados del «Treasury of Scripture Knowledge» (siglo XIX, dominio público). Toca un pasaje para leerlo; «Ir al capítulo» te lleva allí.',it:'Se tocchi il numero di un versetto, sotto compaiono passi sullo stesso tema, dal «Treasury of Scripture Knowledge» (XIX secolo, pubblico dominio). Tocca un passo per leggerlo; «Vai al capitolo» ti porta lì.',fr:'Quand tu touches le numéro d’un verset, des passages sur le même thème s’affichent dessous, tirés du « Treasury of Scripture Knowledge » (XIXe siècle, domaine public). Touche un passage pour le lire ; « Aller au chapitre » t’y amène.'},
   xrefMore:{de:'+{n} weitere',en:'+{n} more',es:'+{n} más',it:'+{n} altri',fr:'+{n} autres'},
   xrefOpenChapter:{de:'Zum Kapitel',en:'Go to chapter',es:'Ir al capítulo',it:'Vai al capitolo',fr:'Aller au chapitre'},
   xrefBack:{de:'zurück zu {r}',en:'back to {r}',es:'volver a {r}',it:'torna a {r}',fr:'retour à {r}'},
@@ -3223,8 +3223,9 @@ async function fetchDe(nr,hilfsId){
 
 // ─── Querverweise: Treasury of Scripture Knowledge (TSK, gemeinfrei) ─────
 // Daten im Daten-Repo unter xref/tsk/<nr>_tsk.json (Katalog-ID XREF_ID, erzeugt mit
-// tools/build_tsk.py): {chapters:{ch:{v:[[Stichwort,[Verweis,…]],…]}}}. Stichwörter
-// sind KJV-Englisch; Verweise "b.c.v", "b.c.v-v" oder "b.c.v-c.v" in KJV-Zählung,
+// tools/build_tsk.py): {chapters:{ch:{v:[Verweis,…]}}} — je Vers bis 20 Verweise auf den
+// ganzen Vers, nach Relevanz sortiert, sprachunabhängig (ohne die englischen TSK-Stichwörter).
+// Verweise "b.c.v", "b.c.v-v" oder "b.c.v-c.v" in KJV-Zählung,
 // Buchnummern 1–66 wie books.nr. Angezeigt wird der Zielvers in der Hauptbibel
 // (wie die Hilfsbibel: einfach nach Kapitel/Vers, ohne Verszählungs-Abbildung).
 // Offline: ensureXrefOffline lädt die Daten mit, sobald eine Übersetzung offline ist.
@@ -5888,22 +5889,14 @@ function App({data}){
       </span>
       {showDe&&deText&&<div dir="auto" style={{...S.deVerse,fontSize:deSize,lineHeight:lineHeightTr,cursor:'pointer'}} onClick={()=>setDePrompt(showAllDe?'hide':'show')}>{deText}</div>}
       {xr&&expandedVerses.has(verse.n)&&(()=>{
-        // Englische Hauptbibel: TSK-Stichwörter (KJV) mit ihren Verweisen; sonst nur die
-        // Verweise, zusammengefasst (die englischen Stichwörter passen nicht zum Text).
-        const groups=INSTANCE.langCode==='en'?xr:[[null,[...new Set(xr.flatMap(e=>e[1]))]]];
-        const LIMIT=INSTANCE.langCode==='en'?8:16;
+        // Verweise auf den ganzen Vers, nach Relevanz sortiert; erst die wichtigsten, Rest auf Tipp
+        const LIMIT=6,key=bookNr+'.'+chapNum+'.'+verse.n,all=xrefAll.has(key);
+        const rs=xr.filter(x=>typeof x==='string').map(parseXref).filter(r=>books.some(b=>b.nr===r.bk)); // alte Stichwort-Dateien im Cache: ignorieren
+        if(!rs.length)return null;
+        const shown=all?rs:rs.slice(0,LIMIT);
         return(<div dir="ltr" style={{...S.xrefBox,fontSize:deSize}}>
-          {groups.map(([w,refs],k)=>{
-            const key=bookNr+'.'+chapNum+'.'+verse.n+'_'+k,all=xrefAll.has(key);
-            const rs=refs.map(parseXref).filter(r=>books.some(b=>b.nr===r.bk));
-            if(!rs.length)return null;
-            const shown=all?rs:rs.slice(0,LIMIT);
-            return(<div key={k} style={{margin:'1px 0'}}>
-              {w&&<span style={S.xrefWord}>{w}</span>}
-              {shown.map((r,j)=><span key={j} style={S.xrefRef} onClick={()=>openXref(r,verse.n)}>{xrefLabel(r,books.find(b=>b.nr===r.bk))}</span>)}
-              {rs.length>shown.length&&<span style={{...S.xrefRef,textDecoration:'none',color:'var(--t-muted2)'}} onClick={()=>setXrefAll(p=>new Set([...p,key]))}>{t('xrefMore').replace('{n}',rs.length-shown.length)}</span>}
-            </div>);
-          })}
+          {shown.map((r,j)=><span key={j} style={S.xrefRef} onClick={()=>openXref(r,verse.n)}>{xrefLabel(r,books.find(b=>b.nr===r.bk))}</span>)}
+          {rs.length>shown.length&&<span style={{...S.xrefRef,color:'var(--t-muted2)'}} onClick={()=>setXrefAll(p=>new Set([...p,key]))}>{t('xrefMore').replace('{n}',rs.length-shown.length)}</span>}
         </div>);
       })()}
       </div>);
@@ -6077,7 +6070,6 @@ const S={
   vNum:{fontSize:11,color:'var(--t-muted2)',fontWeight:700,marginRight:6,verticalAlign:'super',fontFamily:sans,padding:'2px 2px'},
   deVerse:{display:'block',fontSize:14,color:'var(--t-muted)',fontStyle:'italic',margin:'2px 0 6px 18px',padding:'4px 10px',borderLeft:'3px solid var(--t-border2)',lineHeight:1.6,fontFamily:sans},
   xrefBox:{display:'block',color:'var(--t-muted)',margin:'2px 0 6px 18px',padding:'4px 10px',borderLeft:'3px solid var(--t-border2)',lineHeight:1.7,fontFamily:sans},
-  xrefWord:{fontStyle:'italic',color:'var(--t-text2)',marginRight:6},
   xrefRef:{display:'inline-block',marginRight:8,cursor:'pointer',color:'var(--t-primary)',whiteSpace:'nowrap'},
   xrefBackBtn:{background:'none',border:'1px solid var(--t-border)',borderRadius:14,padding:'4px 12px',fontSize:13,color:'var(--t-text2)',cursor:'pointer',fontFamily:sans},
   deOverlay:{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,0.4)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000},
