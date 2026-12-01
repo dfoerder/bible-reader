@@ -1,83 +1,78 @@
-# Englisch mit der Bibel — Projektziele
+# Bibel lesen, Sprachen lernen — Projektziele
+
+Stand: 01.12.2026 (App-Version 1.11.16b)
 
 ## Vision
 
-### Fernziel: 
-Eine ios app, die Christen hilft, durch das Lesen der Bibel in Fremdsprachen, ihre Sprachkenntnisse zu verbessern und ihren Glauben zu vertiefen. Die App richtet sich an die Christen der ganzen Welt. 
+### Fernziel
+Eine iOS-App (später auch Android), die Christen hilft, durch das Lesen der Bibel in Fremdsprachen ihre Sprachkenntnisse zu verbessern und ihren Glauben zu vertiefen. Die App richtet sich an die Christen der ganzen Welt.
 
-### Erstes Teilziel 1. Version:
-Eine ios App, die deutschsprachigen Christen hilft, durch das Lesen der Bibel in Englisch, ihre Englischkenntnisse zu verbessern und ihren Glauben zu vertiefen.
+### Wo wir stehen
+- **Ursprüngliches Teilziel** (deutschsprachige Christen lernen Englisch mit der WEB-Bibel) ist erreicht — als Beta-PWA auf GitHub Pages.
+- Daraus ist eine **mehrsprachige Lern-Bibel** geworden: jede Edition kann Haupt- (Lese- und Lernsprache) oder Hilfsbibel sein, Wortübersetzungen in mehreren Sprachen.
+- **Nächster Meilenstein:** Veröffentlichung im iOS App Store (Checkliste in `projekt-arbeitspakete.md`).
 
 ## Zielgruppe
-### Zielgruppe Fernziel
-- Christen mit Grundkenntnissen in einer Fremdsprache (ab ca. A2)
+- Christen mit Grundkenntnissen in der Lesesprache (ab ca. A2)
+- Wahlweise Urtext-Leser (Hebräisch/Griechisch)
 - Alter und technisches Niveau breit gestreut — die App muss einfach und intuitiv sein
 
-#### Zielgruppe erstes Teilziel
-- Deutschsprachige Christen mit Englisch-Grundkenntnissen (ab ca. A2)
-- Alter und technisches Niveau breit gestreut — die App muss einfach und intuitiv sein
+## Sprachen und Bibeln
 
-## Kernfunktionen der 1. Version
+| Bibel | Rolle | Wortübersetzungen | Training + Einstufungstest |
+|---|---|---|---|
+| Englisch — WEB | Haupt- und Hilfsbibel | de, es, fr, it | ja (5.615 Wörter) |
+| Spanisch — Reina-Valera 1909 (modernisiert) | Haupt- und Hilfsbibel | en | ja (6.846 Wörter) |
+| Deutsch — Luther 1912 (modernisiert) | Haupt- und Hilfsbibel | en, es, fr, it | ja (9.973 Wörter) |
+| Französisch — Segond 1910 (modernisiert) | Haupt- und Hilfsbibel | NT: de, en, es, it | noch nicht |
+| Italienisch — Riveduta 1927 (modernisiert) | Haupt- und Hilfsbibel | in Arbeit (Lukas, Johannes 1–10) | noch nicht |
+| Urtext — AT hebräisch (WLC/TAHOT), NT griechisch (Nestle 1904) | Hauptbibel | en (mit Lemma, Strong, Morphologie) | noch nicht |
+
+- Alle Texte gemeinfrei; modernisierte Fassungen sind als „Aktualisiert von KI" gekennzeichnet.
+- Oberfläche in fünf Sprachen: Deutsch, Englisch, Spanisch, Französisch, Italienisch.
+
+## Kernfunktionen
 
 ### Bibel lesen
-- Komplette englische Bibel (WEB — World English Bible, 66 Bücher)
-- Wort-für-Wort-Annotationen mit deutschen Übersetzungen
-- Schwierige Wörter nach CEFR-Level (A1–C1) farblich markiert
-- Antippen eines Wortes zeigt die deutsche Übersetzung
-- Deutsche Parallelübersetzung (Luther 1912, modernisiert) versweise einblendbar
-- Lesezeichen pro Buch — merkt sich automatisch Kapitel und Vers
+- Komplette Bibel (66 Bücher), Wort-für-Wort-Annotationen mit kontextspezifischer Übersetzung
+- Mehrwort-Ausdrücke und Satzklammern als Einheit (erst Phrase, dann Einzelwörter)
+- Wörter über dem Lese-Level werden markiert und übersetzt; Lese-Level sublevel-genau (18 Stufen A1.1–C2.3)
+- Hilfsbibel versweise oder dauerhaft einblendbar
+- Lesezeichen pro Buch, Volltextsuche mit wählbarem Bereich (Kapitel/Buch/AT/NT/alles)
 
 ### Vorlesen (Text-to-Speech)
-- Kapitel vorlesen mit Wort-für-Wort-Hervorhebung
-- Geschwindigkeit anpassbar (0.2x bis 1.0x), auch während des Vorlesens
-- Einzelne Verse oder ganze Kapitel vorlesbar
-- Unbekannte Wörter separat üben (Aussprache)
+- Kapitel vorlesen mit Wort-für-Wort-Hervorhebung, liest über Kapitelgrenzen weiter, auch bei gesperrtem Bildschirm
+- Geschwindigkeit 0.2×–1.0×, Audioleiste mit Pause und Vers vor/zurück
+- Urtext: hebräisches AT in moderner hebräischer Aussprache, griechisches NT mit neugriechischer Stimme
 
-### Schwierige Wörter (kapitelweise)
-- **Wörter anschauen**: alle Wörter über dem CEFR-Level des Nutzers werden einzeln angezeigt (englisch + deutsche Übersetzung). Der Nutzer markiert jedes Wort als bekannt (✓) oder unbekannt (?). Dieser Schritt bestimmt, welche Wörter trainiert werden.
-- **Wörter im Kontext üben**: Lückentext-Übungen mit Sätzen aus dem Kapitel. Das schwierige Wort wird im Satz hervorgehoben, der Nutzer wählt die richtige deutsche Übersetzung aus drei Optionen. Aufgeteilt in Lerneinheiten zu je 15 Fragen.
-- **Wörter Quiz**: Multiple-Choice-Quiz (englisch → deutsch) mit den unbekannten Wörtern des Kapitels, in Lerneinheiten zu je 15 Fragen mit Zwischenergebnis und Fehler-Wiederholung. Wird die Review-Übung übersprungen, werden alle Wörter über dem Level trainiert.
-
-### Lernfortschritt (Familiarity-System)
-Jedes Wort trägt einen numerischen `familiarity`-Wert (−1 = noch nie gesehen bis 3 = sehr gut bekannt), der den Lernstand abbildet, plus Zähler für aktiv gelernte und vergessene Wörter. Die verbindlichen Regeln (Werte, Übergänge, 24h-Regel) stehen in `dokumentation.md` → „Lernfortschritt (Familiarity-System)".
+### Schwierige Wörter (kapitel- und buchweise)
+- Wörter anschauen (bekannt/unbekannt markieren), Wörter üben als Quiz oder Lückentext im Kontext — Umschalten mitten in der Einheit
 
 ### Vokabeltraining
-- Einheitlicher Vokabelpool aus den Bibel-Annotationen (A1–C2, inkl. Eigennamen)
-- Multiple-Choice: englisches Wort → deutsche Übersetzung wählen
-- 18 Schwierigkeitsstufen (A1.1 bis C2.3), zwei Lernfokus-Modi: CEFR-Level oder Häufigkeit in der Bibel
-- Adaptives System: Levelanpassung nach jeder 15er-Einheit anhand des First-Pass-Scores
-- Fehler-Wiederholung am Einheitsende; Selbsteinschätzung („zu einfach", „ich rate")
-- Exakte Mechanik (Wortauswahl, Levelanpassungs-Schwellen, Familiarity-Regeln, Abschluss-Flows): `dokumentation.md` → „Vokabeltraining"
+- Eigener Wortpool je Hauptbibel, 18 Stufen, Lernfokus CEFR-Level oder Häufigkeit in der Bibel
+- Spaced Repetition (Leitner-Treppe: 24 h / 2 / 7 / 60 Tage), adaptive Levelanpassung mit Rückfrage
+- Verbindliche Mechanik: `dokumentation.md` → „Lernfortschritt" und „Vokabeltraining"; Konzept: `projekt-training-konzept.md`
 
-### Sprachtest
-- Einstufungstest beim ersten Start (Multiple-Choice, Englisch → Deutsch)
-- Bestimmt das CEFR-Niveau und passt Vokabelprüfung und Training an
-- Jederzeit in den Einstellungen wiederholbar
+### Einstufungstest
+- Pro Sprache, beim ersten Start bzw. beim Wechsel der Hauptbibel; überspringbar, jederzeit wiederholbar
 
-### Suche
-- Volltextsuche über alle 66 Bücher der Bibel
-- Treffer mit Kontext und Hervorhebung
-- Direktnavigation zum gefundenen Vers
-
+## Gestaltungsgrundsatz
+- Alles, was Fragen wecken könnte, hat eine antippbare Hilfe — **ohne sichtbare Kennzeichnung** (keine Unterstreichung, kein ⓘ).
 
 ## Technische Grundsätze
-
-- **Eine einzige HTML-Datei** — kein Build-Schritt, kein Framework-Overhead
-- **Progressive Web App (PWA)** — installierbar auf iPhone/Android, offline nutzbar
-- **Daten in JSON-Dateien** — Bibeltexte, Annotationen, Vokabelpool
-- **localStorage** für Benutzereinstellungen, Lesezeichen, Lernfortschritt
-- **Zweisprachige Oberfläche** — Deutsch (Standard) und Englisch wählbar
-- **Responsive Design** — funktioniert auf Handy, Tablet und Desktop
+- **Eine einzige HTML-Datei** (React via Babel, kein Build-Schritt); iOS-App via Capacitor
+- **PWA** — installierbar, offline nutzbar
+- **Bibeldaten getrennt von der App:** Texte, Annotationen und Trainingsdaten im Repo `free-bible-translations`; die App lädt gewählte Übersetzungen vollständig herunter (offline). Ziele: kleinere iOS-App, offline lesen, Daten getrennt pflegen
+- **localStorage** für Einstellungen, Lesezeichen, Lernfortschritt
 - **GitHub Pages** als Hosting
 
-## Offene Ideen / Nächste Schritte
+## Geplant
+- **Querverweise (TSK, Treasury of Scripture Knowledge, gemeinfrei):** bezogen auf den ganzen Vers, in allen Sprachen gültig — keine Stichwort-Verweise
+- Wortübersetzungen und Training für Französisch, Italienisch und den Urtext ausbauen
+- Weitere Sprachpaare über die Annotations-Pipeline
+- iOS App Store, danach Android (Play Store)
 
-- Lückentext-Übungen für mehr Bücher ausbauen
-- Lesefortschritt-Statistiken erweitern
-- Teilen von Versen / Lesezeichen
-- iOS App Store (Capacitor-Bündelung)
-
-## 2. Version (Multilingual)
-### Weitere Sprachen (Bibeltexte)
-- Spanisch: Reina-Valera 1909 (Original + modernisierte Version)
-- Modernisierung: archaische Wörter durch verständlichere ersetzt, per Skript reproduzierbar
+## Offene Fragen
+- **Finanzierung:** Tip-Jar (StoreKit, geplant für den App Store); weitergehend im Gespräch: Bezahlung pro Generierung oder KI plus Korrekturen durch Nutzer
+- **Community-Korrekturen:** Vertrauens- und Versionierungssystem
+- **Architektur der Übersetzungen:** Trennung zwischen sprachunabhängiger und sprachabhängiger Ebene
