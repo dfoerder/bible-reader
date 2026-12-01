@@ -39,6 +39,7 @@ Eine iOS-App (später auch Android), die Christen hilft, durch das Lesen der Bib
 - Wörter über dem Lese-Level werden markiert und übersetzt; Lese-Level sublevel-genau (18 Stufen A1.1–C2.3)
 - Hilfsbibel versweise oder dauerhaft einblendbar
 - Lesezeichen pro Buch, Volltextsuche mit wählbarem Bereich (Kapitel/Buch/AT/NT/alles)
+- Querverweise (TSK, Treasury of Scripture Knowledge, gemeinfrei) unter dem aufgeklappten Vers — bezogen auf den ganzen Vers, in allen Sprachen gleich, keine Stichwort-Verweise (auf `dev`, noch nicht deployt)
 
 ### Vorlesen (Text-to-Speech)
 - Kapitel vorlesen mit Wort-für-Wort-Hervorhebung, liest über Kapitelgrenzen weiter, auch bei gesperrtem Bildschirm
@@ -67,7 +68,6 @@ Eine iOS-App (später auch Android), die Christen hilft, durch das Lesen der Bib
 - **GitHub Pages** als Hosting
 
 ## Geplant
-- **Querverweise (TSK, Treasury of Scripture Knowledge, gemeinfrei):** bezogen auf den ganzen Vers, in allen Sprachen gültig — keine Stichwort-Verweise
 - Wortübersetzungen und Training für Französisch, Italienisch und den Urtext ausbauen
 - Weitere Sprachpaare über die Annotations-Pipeline
 - iOS App Store, danach Android (Play Store)
