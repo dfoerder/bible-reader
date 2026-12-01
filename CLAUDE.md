@@ -18,6 +18,31 @@ Entwickelt wird auf `dev` (liegt auch auf GitHub; Push auf `dev` → Vorschau un
 
 Für iOS-Build: `./sync_www.sh` (spiegelt root → `www/` → `ios/` via Capacitor). `www/` und `ios/` nie manuell bearbeiten.
 
+## Arbeiten vom iPhone / in der Cloud
+
+Standard ist die Cloud-Session (Claude Code auf GitHub-Repos, Mac darf aus sein). Die Brücke zum Mac nur für Dinge, die lokal liegen.
+
+**Zwei Repos nebeneinander klonen** — sonst zeigt der Symlink `bibles/` ins Leere:
+```
+<arbeitsordner>/bible-reader             (github.com/dfoerder/bible-reader, Branch dev)
+<arbeitsordner>/free-bible-translations  (github.com/dfoerder/free-bible-translations)
+```
+Der Symlink `bibles → ../free-bible-translations` ist gitignored; fehlt er im Klon, anlegen: `ln -s ../free-bible-translations bibles`.
+
+**Umgebungsvariablen** (in der Cloud-Umgebung hinterlegen, nie committen; lokal in `.env`):
+- `ANTHROPIC_API_KEY` — Pflicht für Annotations-, Review-, POS-/deForm- und Modernisierungs-Skripte
+- `REVIEW_MODEL`, `MODERNIZE_MODEL` — optional, Modellwahl für Review/Modernisierung
+
+**Ablauf ohne Mac:**
+1. Auf `dev` arbeiten, committen, pushen → Vorschau unter `…/bible-reader/dev/` am iPhone prüfen
+2. Datenänderungen im Repo `free-bible-translations` committen und pushen → Action „Katalog für die Bibel-App“ erneuert `catalog.json`
+3. Deploy: GitHub → Actions → „Deploy (dev → main)“ mit Changelog-Zeile (nicht `deploy.sh` in der Cloud — die Action macht dasselbe)
+4. Bugs kommen als GitHub-Issues (Bug-Melder ohne Empfänger) — `bugserver.py` wird unterwegs nicht gebraucht
+
+**Git-Identität** in der Cloud setzen, falls nicht vorhanden: `Daniel <dfoerder@users.noreply.github.com>`.
+
+**Geht nur auf dem Mac:** iOS-Build (Xcode, Signieren, TestFlight-Upload) und `bugtunnel.sh`. Geplant: iOS-Build als GitHub Action mit macOS-Runner, sobald der Apple-Developer-Account steht.
+
 ## Bug-Melder (Testen auf dem iPhone)
 
 Beim Testen kann auf jeder Ansicht ein 🐞-Knopf eingeblendet werden: Bug tippen,
