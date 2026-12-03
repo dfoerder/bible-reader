@@ -38,7 +38,8 @@ Eine iOS-App (später auch Android), die Christen hilft, durch das Lesen der Bib
 - Mehrwort-Ausdrücke und Satzklammern als Einheit (erst Phrase, dann Einzelwörter)
 - Wörter über dem Lese-Level werden markiert und übersetzt; Lese-Level sublevel-genau (18 Stufen A1.1–C2.3)
 - Hilfsbibel versweise oder dauerhaft einblendbar
-- Lesezeichen pro Buch, Volltextsuche mit wählbarem Bereich (Kapitel/Buch/AT/NT/alles)
+- Benannte Lesezeichen (z. B. „Hauskreis“) versgenau mit Verlauf aller Stationen und Daten; Lesezeichen-Menü auf der Startseite (auf `dev`, noch nicht deployt)
+- Automatisches Lesezeichen pro Buch, Volltextsuche mit wählbarem Bereich (Kapitel/Buch/AT/NT/alles)
 - Querverweise (TSK, Treasury of Scripture Knowledge, gemeinfrei) unter dem aufgeklappten Vers — bezogen auf den ganzen Vers, in allen Sprachen gleich, keine Stichwort-Verweise (auf `dev`, noch nicht deployt)
 
 ### Vorlesen (Text-to-Speech)
