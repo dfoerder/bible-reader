@@ -566,6 +566,7 @@ const I18N={
   bmMoveHint:{de:'Vorhandenes Lesezeichen hierher verschieben:',en:'Move an existing bookmark here:',es:'Mover aquí un marcador existente:',it:'Sposta qui un segnalibro esistente:',fr:'Déplacer ici un signet existant :'},
   bmNew:{de:'Neues Lesezeichen',en:'New bookmark',es:'Nuevo marcador',it:'Nuovo segnalibro',fr:'Nouveau signet'},
   bmNamePh:{de:'Name, z. B. Hauskreis',en:'Name, e.g. House group',es:'Nombre, p. ej. Grupo en casa',it:'Nome, ad es. Gruppo in casa',fr:'Nom, p. ex. Groupe de maison'},
+  bmMenuSub:{de:'Zuletzt gesetztes zuerst – antippen springt zur Stelle.',en:'Most recently set first – tap to jump there.',es:'El último puesto primero; tócalo para ir allí.',it:'Prima l’ultimo messo – toccalo per andarci.',fr:'Le dernier posé en premier – touche pour y aller.'},
   bmUnset:{de:'noch nicht gesetzt',en:'not set yet',es:'aún sin poner',it:'non ancora messo',fr:'pas encore posé'},
   bmCreatedAt:{de:'angelegt {d}',en:'created {d}',es:'creado {d}',it:'creato {d}',fr:'créé {d}'},
   bmNewHint:{de:'Das Lesezeichen ist zunächst leer. Setzen: beim Lesen auf eine Versnummer tippen → „Lesezeichen setzen“.',en:'The bookmark starts empty. To set it, tap a verse number while reading → “Set bookmark”.',es:'El marcador empieza vacío. Para ponerlo, toca un número de versículo al leer → «Poner marcador».',it:'Il segnalibro all’inizio è vuoto. Per metterlo, tocca il numero di un versetto durante la lettura → «Metti segnalibro».',fr:'Le signet est d’abord vide. Pour le poser, touche un numéro de verset pendant la lecture → « Poser un signet ».'},
@@ -4377,7 +4378,8 @@ function App({data}){
   const [namedBms,setNamedBms]=useState(nbLoad);
   const [bmDialog,setBmDialog]=useState(null);   // {mode:'set',pos} · {mode:'rename',id} · {mode:'delete',id}
   const [bmName,setBmName]=useState('');
-  const [bmHist,setBmHist]=useState(null);       // id des Lesezeichens mit aufgeklapptem Verlauf
+  const [bmHist,setBmHist]=useState(null);
+  const [bmMenuOpen,setBmMenuOpen]=useState(false); // Startseite: Lesezeichen-Menü aufgeklappt       // id des Lesezeichens mit aufgeklapptem Verlauf
   const [bmToast,setBmToast]=useState(null);
   const updateNamedBms=fn=>setNamedBms(prev=>{const next=fn(prev);nbSave(next);return next});
   const bmPosLabel=p=>{const b=books.find(x=>x.nr===p.bk);return b?`${bookAbbr(b.name)} ${p.c}${xrefSep}${p.v}`:null};
@@ -5508,11 +5510,13 @@ function App({data}){
       {glossHilfsAskDialog}
       {bmDialogEl}
       <div style={{...S.bookList,gap:8,marginBottom:24}}>
-        <h2 style={{...S.testamentHeader,display:'flex',alignItems:'center',gap:8}}>
-          <HelpText help={t('helpBookmarks')}>🔖 {t('bookmarksTitle')}</HelpText>
+        <h2 style={{...S.testamentHeader,cursor:'pointer',display:'flex',alignItems:'center',gap:8}} onClick={()=>setBmMenuOpen(o=>!o)}>
+          <span style={S.bookArrow}>{bmMenuOpen?'▾':'▸'}</span>
+          🔖 {t('bookmarksTitle')}
           {namedBms.length>0&&<span style={{fontSize:13,fontWeight:400,color:'var(--t-muted)',marginLeft:'auto'}}>{namedBms.length}</span>}
         </h2>
-        {namedBms.length===0&&<p style={{fontSize:13,color:'var(--t-muted)',fontFamily:sans,margin:'2px 0 0'}}>{t('bmEmpty')}</p>}
+        {bmMenuOpen&&<>
+        <p style={{fontSize:13,color:'var(--t-muted)',fontFamily:sans,margin:'2px 0 0'}}><HelpText help={t('helpBookmarks')}>{namedBms.length===0?t('bmEmpty'):t('bmMenuSub')}</HelpText></p>
         <div><button onClick={()=>{setBmName('');setBmDialog({mode:'new'})}} style={{...S.navBtn,fontSize:14,padding:'6px 14px'}}>＋ {t('bmNew')}</button></div>
         {namedBmsSorted.map(b=>{
           const p=nbPos(b),lbl=p&&bmPosLabel(p),open=bmHist===b.id;
@@ -5539,6 +5543,7 @@ function App({data}){
             </div>}
           </div>);
         })}
+        </>}
       </div>
       {otBooks.length>0&&<div style={S.bookList}>
         <h2 style={{...S.testamentHeader,cursor:'pointer',display:'flex',alignItems:'center',gap:8}} onClick={()=>{setExpandedTestament(expandedTestament==='ot'?null:'ot');setExpandedBook(null)}}>
