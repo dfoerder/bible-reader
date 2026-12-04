@@ -4395,18 +4395,22 @@ function App({data}){
   const namedBmsSorted=useMemo(()=>[...namedBms].sort((a,b)=>nbPos(b).at-nbPos(a).at),[namedBms]);
   const bmDialogEl=bmDialog&&(()=>{
     const close=()=>{setBmDialog(null);setBmName('')};
-    const box={...S.deDialog,maxWidth:420,width:'calc(100% - 48px)',textAlign:'left',padding:'18px 20px',fontFamily:sans};
-    const inp={width:'100%',boxSizing:'border-box',padding:'8px 10px',border:'1px solid var(--t-border)',borderRadius:6,fontSize:16,fontFamily:sans,background:'var(--t-bg)',color:'var(--t-text)'};
+    const ov={...S.deOverlay,background:'rgba(0,0,0,0.6)'};
+    const card={background:'var(--t-card-solid,#fff)',border:'1px solid var(--t-border2)',boxShadow:'0 12px 40px rgba(0,0,0,0.45)'};
+    const btn={...S.navBtn,background:'var(--t-card-solid,#fff)',fontSize:15,padding:'8px 16px'};
+    const pbtn={...btn,background:'var(--t-primary)',color:'var(--t-primary-text)',border:'1px solid var(--t-primary)',fontWeight:600};
+    const box={...S.deDialog,...card,maxWidth:420,width:'calc(100% - 48px)',textAlign:'left',padding:'18px 20px',fontFamily:sans};
+    const inp={width:'100%',boxSizing:'border-box',padding:'10px 12px',border:'1.5px solid var(--t-med)',borderRadius:6,fontSize:16,fontFamily:sans,background:'var(--t-card-solid,#fff)',color:'var(--t-text)'};
     const title={margin:'0 0 12px',fontWeight:700,color:'var(--t-title)',fontSize:16};
     if(bmDialog.mode==='set'){
       const nm=bmName.trim(),taken=nm&&bmNameTaken(nm);
-      return(<div style={S.deOverlay} onClick={close}><div style={box} onClick={e=>e.stopPropagation()}>
+      return(<div style={ov} onClick={close}><div style={box} onClick={e=>e.stopPropagation()}>
         <p style={title}>{t('bmSetTitle').replace('{r}',bmPosLabel(bmDialog.pos)||'')}</p>
         {namedBmsSorted.length>0&&<>
           <p style={{margin:'0 0 6px',fontSize:13,color:'var(--t-muted)'}}>{t('bmMoveHint')}</p>
           <div style={{display:'flex',flexDirection:'column',gap:6,marginBottom:14,maxHeight:'35vh',overflowY:'auto'}}>
             {namedBmsSorted.map(b=>{const p=nbPos(b);return(
-              <button key={b.id} onClick={()=>placeBm(b.id)} style={{...S.navBtn,textAlign:'left',padding:'8px 12px',display:'flex',justifyContent:'space-between',gap:10,alignItems:'baseline'}}>
+              <button key={b.id} onClick={()=>placeBm(b.id)} style={{...btn,textAlign:'left',padding:'10px 12px',display:'flex',justifyContent:'space-between',gap:10,alignItems:'baseline'}}>
                 <span style={{fontWeight:600,color:'var(--t-title)'}}>🔖 {b.name}</span>
                 <span style={{fontSize:12,color:'var(--t-muted)',whiteSpace:'nowrap'}}>{bmPosLabel(p)||'–'}</span>
               </button>)})}
@@ -4414,31 +4418,31 @@ function App({data}){
         <p style={{margin:'0 0 6px',fontSize:13,color:'var(--t-muted)'}}>{t('bmNew')}</p>
         <div style={{display:'flex',gap:8}}>
           <input value={bmName} onChange={e=>setBmName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&nm&&!taken)placeBm(null,nm)}} placeholder={t('bmNamePh')} maxLength={40} style={{...inp,flex:1,minWidth:0}}/>
-          <button onClick={()=>placeBm(null,nm)} disabled={!nm||taken} style={{...S.navBtn,...(!nm||taken?{opacity:0.4}:{})}}>{t('bmCreate')}</button>
+          <button onClick={()=>placeBm(null,nm)} disabled={!nm||taken} style={{...pbtn,...(!nm||taken?{opacity:0.4}:{})}}>{t('bmCreate')}</button>
         </div>
         {taken&&<p style={{margin:'6px 0 0',fontSize:12,color:'var(--t-error,#c0392b)'}}>{t('bmNameTaken')}</p>}
-        <div style={{textAlign:'right',marginTop:14}}><button onClick={close} style={S.navBtn}>{t('cancel')}</button></div>
+        <div style={{textAlign:'right',marginTop:14}}><button onClick={close} style={btn}>{t('cancel')}</button></div>
       </div></div>);
     }
     const bm=namedBms.find(b=>b.id===bmDialog.id);if(!bm)return null;
     if(bmDialog.mode==='rename'){
       const nm=bmName.trim(),taken=nm&&bmNameTaken(nm,bm.id);
       const save=()=>{if(!nm||taken)return;updateNamedBms(l=>l.map(b=>b.id===bm.id?{...b,name:nm}:b));close()};
-      return(<div style={S.deOverlay} onClick={close}><div style={box} onClick={e=>e.stopPropagation()}>
+      return(<div style={ov} onClick={close}><div style={box} onClick={e=>e.stopPropagation()}>
         <p style={title}>{t('bmRename')}</p>
         <input value={bmName} onChange={e=>setBmName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save()}} maxLength={40} style={inp} autoFocus/>
         {taken&&<p style={{margin:'6px 0 0',fontSize:12,color:'var(--t-error,#c0392b)'}}>{t('bmNameTaken')}</p>}
         <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:14}}>
-          <button onClick={close} style={S.navBtn}>{t('cancel')}</button>
-          <button onClick={save} disabled={!nm||taken} style={{...S.navBtn,...(!nm||taken?{opacity:0.4}:{})}}>{t('bmSave')}</button>
+          <button onClick={close} style={btn}>{t('cancel')}</button>
+          <button onClick={save} disabled={!nm||taken} style={{...pbtn,...(!nm||taken?{opacity:0.4}:{})}}>{t('bmSave')}</button>
         </div>
       </div></div>);
     }
-    return(<div style={S.deOverlay} onClick={close}><div style={{...S.deDialog,fontFamily:sans}} onClick={e=>e.stopPropagation()}>
+    return(<div style={ov} onClick={close}><div style={{...S.deDialog,...card,fontFamily:sans}} onClick={e=>e.stopPropagation()}>
       <p style={{margin:'0 0 16px',color:'var(--t-title)',fontSize:15}}>{t('bmDeleteAsk').replace('{n}',bm.name)}</p>
       <div style={{display:'flex',justifyContent:'center',gap:10}}>
-        <button onClick={()=>{updateNamedBms(l=>l.filter(b=>b.id!==bm.id));if(bmHist===bm.id)setBmHist(null);close()}} style={S.navBtn}>{t('yes')}</button>
-        <button onClick={close} style={S.navBtn}>{t('no')}</button>
+        <button onClick={()=>{updateNamedBms(l=>l.filter(b=>b.id!==bm.id));if(bmHist===bm.id)setBmHist(null);close()}} style={btn}>{t('yes')}</button>
+        <button onClick={close} style={btn}>{t('no')}</button>
       </div>
     </div></div>);
   })();
