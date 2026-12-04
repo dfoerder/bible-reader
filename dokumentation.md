@@ -318,6 +318,8 @@ Datei (die App leitet sie ab), und `trForm` entfällt, wenn es mit `tr`
 | `tts-speed` | TTS-Geschwindigkeit |
 | `bible-bugs` / `bible-bugmode` / `bible-bug-endpoint` | Bug-Melder: gemeldete Bugs, Ein/Aus-Schalter, Empfänger-Adresse. Ohne LS-Präfix, damit die Liste bibelübergreifend ist; der komplette Reset lässt diese drei Schlüssel als einzige stehen. Siehe `CLAUDE.md` → „Bug-Melder". |
 
+**Sicherung von Einstellungen und Lernstand** (Einstellungen → „Sicherung“): „Einstellungen & Lernstand sichern“ schreibt alle obigen Schlüssel – für alle Hauptbibeln, also samt Instanz-Präfixen – in eine JSON-Datei (`bibel-app-sicherung-JJJJ-MM-TT.json`, `{type:'bible-user-backup',format:1,app,created,data}`) und bietet sie zum Teilen/Speichern an. „Sicherung laden“ fragt nach (Datum der Sicherung), ersetzt dann den ganzen Stand auf dem Gerät und lädt die App neu. Nicht enthalten und beim Laden unangetastet: Bug-Melder-Schlüssel, `bible-word-data-backups` (Entwickler-Testbackups), `bible-data-base`, `bible-data-catalog` und `bible-data-installed` (beschreiben den Offline-Cache dieses Geräts). Die Bibeltexte selbst sichert man je Bibel unter „Bibeln offline“ → „Sichern“.
+
 ### Bug-Melder (Testwerkzeug)
 
 Zum Testen auf dem Gerät lässt sich auf jeder Ansicht ein 🐞-Knopf einblenden. Ein Tipp öffnet ein
