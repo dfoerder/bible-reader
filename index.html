@@ -566,6 +566,9 @@ const I18N={
   bmMoveHint:{de:'Vorhandenes Lesezeichen hierher verschieben:',en:'Move an existing bookmark here:',es:'Mover aquí un marcador existente:',it:'Sposta qui un segnalibro esistente:',fr:'Déplacer ici un signet existant :'},
   bmNew:{de:'Neues Lesezeichen',en:'New bookmark',es:'Nuevo marcador',it:'Nuovo segnalibro',fr:'Nouveau signet'},
   bmNamePh:{de:'Name, z. B. Hauskreis',en:'Name, e.g. House group',es:'Nombre, p. ej. Grupo en casa',it:'Nome, ad es. Gruppo in casa',fr:'Nom, p. ex. Groupe de maison'},
+  bmUnset:{de:'noch nicht gesetzt',en:'not set yet',es:'aún sin poner',it:'non ancora messo',fr:'pas encore posé'},
+  bmCreatedAt:{de:'angelegt {d}',en:'created {d}',es:'creado {d}',it:'creato {d}',fr:'créé {d}'},
+  bmNewHint:{de:'Das Lesezeichen ist zunächst leer. Setzen: beim Lesen auf eine Versnummer tippen → „Lesezeichen setzen“.',en:'The bookmark starts empty. To set it, tap a verse number while reading → “Set bookmark”.',es:'El marcador empieza vacío. Para ponerlo, toca un número de versículo al leer → «Poner marcador».',it:'Il segnalibro all’inizio è vuoto. Per metterlo, tocca il numero di un versetto durante la lettura → «Metti segnalibro».',fr:'Le signet est d’abord vide. Pour le poser, touche un numéro de verset pendant la lecture → « Poser un signet ».'},
   bmCreate:{de:'Anlegen',en:'Create',es:'Crear',it:'Crea',fr:'Créer'},
   bmSave:{de:'Speichern',en:'Save',es:'Guardar',it:'Salva',fr:'Enregistrer'},
   bmSaved:{de:'„{n}“ steht jetzt bei {r}',en:'“{n}” is now at {r}',es:'«{n}» está ahora en {r}',it:'«{n}» ora è a {r}',fr:'« {n} » est maintenant à {r}'},
@@ -1589,11 +1592,12 @@ function setLang(l){_lang=l;rawLSset('bible-ui-lang',l);}
 // Kapitelnummer, Versnummer. Deshalb ohne Instanz-Präfix gespeichert — ein
 // Lesezeichen gilt in jeder Hauptbibel. Jedes Setzen hängt einen Eintrag an den
 // Verlauf an; die aktuelle Position ist der letzte Eintrag.
-//   [{id, name, created, history:[{bk,c,v,at}, …]}]
+//   [{id, name, created, history:[{bk,c,v,at}, …]}]  — history darf leer sein (Lesezeichen noch nicht gesetzt)
 const NB_KEY='bible-named-bookmarks';
-function nbLoad(){const l=rawLSget(NB_KEY);return Array.isArray(l)?l.filter(b=>b&&b.id&&Array.isArray(b.history)&&b.history.length):[]}
+function nbLoad(){const l=rawLSget(NB_KEY);return Array.isArray(l)?l.filter(b=>b&&b.id&&Array.isArray(b.history)):[]}
 function nbSave(l){rawLSset(NB_KEY,l)}
-function nbPos(b){return b.history[b.history.length-1]}
+function nbPos(b){return b.history.length?b.history[b.history.length-1]:null}  // null = noch leer (auf der Startseite angelegt)
+function nbCreate(list,name,now){return[...list,{id:now.toString(36)+Math.random().toString(36).slice(2,6),name,created:now,history:[]}]}
 function nbPlace(list,id,name,pos,now){
   const e={bk:pos.bk,c:pos.c,v:pos.v,at:now};
   if(id)return list.map(b=>b.id===id?{...b,history:[...b.history,e]}:b);
@@ -4392,7 +4396,7 @@ function App({data}){
     setTimeout(()=>{scrollVerseIntoView(p.v);setExpandedVerses(new Set([p.v]))},500);
   };
   // Lesezeichen sortiert: zuletzt gesetztes zuerst
-  const namedBmsSorted=useMemo(()=>[...namedBms].sort((a,b)=>nbPos(b).at-nbPos(a).at),[namedBms]);
+  const namedBmsSorted=useMemo(()=>[...namedBms].sort((a,b)=>(nbPos(b)?.at??b.created)-(nbPos(a)?.at??a.created)),[namedBms]);
   const bmDialogEl=bmDialog&&(()=>{
     const close=()=>{setBmDialog(null);setBmName('')};
     const ov={...S.deOverlay,background:'rgba(0,0,0,0.6)'};
@@ -4412,7 +4416,7 @@ function App({data}){
             {namedBmsSorted.map(b=>{const p=nbPos(b);return(
               <button key={b.id} onClick={()=>placeBm(b.id)} style={{...btn,textAlign:'left',padding:'10px 12px',display:'flex',justifyContent:'space-between',gap:10,alignItems:'baseline'}}>
                 <span style={{fontWeight:600,color:'var(--t-title)'}}>🔖 {b.name}</span>
-                <span style={{fontSize:12,color:'var(--t-muted)',whiteSpace:'nowrap'}}>{bmPosLabel(p)||'–'}</span>
+                <span style={{fontSize:12,color:'var(--t-muted)',whiteSpace:'nowrap'}}>{p?(bmPosLabel(p)||'–'):t('bmUnset')}</span>
               </button>)})}
           </div></>}
         <p style={{margin:'0 0 6px',fontSize:13,color:'var(--t-muted)'}}>{t('bmNew')}</p>
@@ -4422,6 +4426,20 @@ function App({data}){
         </div>
         {taken&&<p style={{margin:'6px 0 0',fontSize:12,color:'var(--t-error,#c0392b)'}}>{t('bmNameTaken')}</p>}
         <div style={{textAlign:'right',marginTop:14}}><button onClick={close} style={btn}>{t('cancel')}</button></div>
+      </div></div>);
+    }
+    if(bmDialog.mode==='new'){
+      const nm=bmName.trim(),taken=nm&&bmNameTaken(nm);
+      const create=()=>{if(!nm||taken)return;updateNamedBms(l=>nbCreate(l,nm,Date.now()));close()};
+      return(<div style={ov} onClick={close}><div style={box} onClick={e=>e.stopPropagation()}>
+        <p style={title}>{t('bmNew')}</p>
+        <input value={bmName} onChange={e=>setBmName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')create()}} placeholder={t('bmNamePh')} maxLength={40} style={inp} autoFocus/>
+        {taken&&<p style={{margin:'6px 0 0',fontSize:12,color:'var(--t-error,#c0392b)'}}>{t('bmNameTaken')}</p>}
+        <p style={{margin:'8px 0 0',fontSize:12,color:'var(--t-muted)',lineHeight:1.45}}>{t('bmNewHint')}</p>
+        <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:14}}>
+          <button onClick={close} style={btn}>{t('cancel')}</button>
+          <button onClick={create} disabled={!nm||taken} style={{...pbtn,...(!nm||taken?{opacity:0.4}:{})}}>{t('bmCreate')}</button>
+        </div>
       </div></div>);
     }
     const bm=namedBms.find(b=>b.id===bmDialog.id);if(!bm)return null;
@@ -5495,16 +5513,17 @@ function App({data}){
           {namedBms.length>0&&<span style={{fontSize:13,fontWeight:400,color:'var(--t-muted)',marginLeft:'auto'}}>{namedBms.length}</span>}
         </h2>
         {namedBms.length===0&&<p style={{fontSize:13,color:'var(--t-muted)',fontFamily:sans,margin:'2px 0 0'}}>{t('bmEmpty')}</p>}
+        <div><button onClick={()=>{setBmName('');setBmDialog({mode:'new'})}} style={{...S.navBtn,fontSize:14,padding:'6px 14px'}}>＋ {t('bmNew')}</button></div>
         {namedBmsSorted.map(b=>{
-          const p=nbPos(b),lbl=bmPosLabel(p),open=bmHist===b.id;
+          const p=nbPos(b),lbl=p&&bmPosLabel(p),open=bmHist===b.id;
           const link={fontSize:12,fontFamily:sans,color:'var(--t-muted)',cursor:'pointer',marginRight:14};
           return(<div key={b.id} style={S.bookItem}>
             <div style={{...S.bookRow,...(lbl?{}:{cursor:'default'})}} onClick={lbl?()=>jumpBm(p):undefined}>
               <h3 style={{...S.bookName,flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>🔖 {b.name}</h3>
-              <span style={{fontSize:14,fontFamily:sans,color:lbl?'var(--t-accent)':'var(--t-muted)',whiteSpace:'nowrap'}}>{lbl||t('bmNotHere')}</span>
+              <span style={{fontSize:14,fontFamily:sans,color:lbl?'var(--t-accent)':'var(--t-muted)',whiteSpace:'nowrap'}}>{p?(lbl||t('bmNotHere')):t('bmUnset')}</span>
             </div>
             <div style={{marginTop:4,display:'flex',flexWrap:'wrap',alignItems:'baseline'}}>
-              <span style={{fontSize:12,fontFamily:sans,color:'var(--t-muted)',marginRight:14}}>{nbDate(p.at)}</span>
+              <span style={{fontSize:12,fontFamily:sans,color:'var(--t-muted)',marginRight:14}}>{p?nbDate(p.at):t('bmCreatedAt').replace('{d}',nbDate(b.created))}</span>
               <span style={link} onClick={()=>setBmHist(open?null:b.id)}>{open?'▾':'▸'} {t('bmHistory').replace('{n}',b.history.length)}</span>
             </div>
             {open&&<div style={{marginTop:8,paddingTop:8,borderTop:'1px solid var(--t-border3)'}}>
@@ -5965,7 +5984,7 @@ function App({data}){
       const xr=showXref&&xrefBook?.nr===bookNr?xrefBook.chapters?.[String(chapNum)]?.[String(verse.n)]:null;
       const vTap=!!(deText||xr);
       const vOpen=expandedVerses.has(verse.n);
-      const vBms=namedBms.filter(b=>{const p=nbPos(b);return p.bk===bookNr&&p.c===chapNum&&p.v===verse.n});
+      const vBms=namedBms.filter(b=>{const p=nbPos(b);return p&&p.bk===bookNr&&p.c===chapNum&&p.v===verse.n});
       // Satzklammer-Ausdrücke (`parts`) stehen im Deutschen oft weit auseinander:
       // „rief … her". Die Wörter dazwischen bekommen eine gestrichelte Linie, damit
       // das Auge die Klammer verfolgen kann — weiter gestrichelt als die gepunktete
