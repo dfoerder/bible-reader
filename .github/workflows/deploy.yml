@@ -30,11 +30,7 @@ jobs:
           CUR_CACHE=$(grep -o 'bible-full-v[0-9]*' sw.js | grep -o '[0-9]*$')
           CUR_VER=$(grep -o "APP_VERSION = '[^']*'" index.html | grep -o "'[^']*'" | tr -d "'")
           NEW_CACHE=$((CUR_CACHE + 1))
-          BASE=${CUR_VER%b}
-          MAJOR=$(echo "$BASE" | cut -d. -f1); MID=$(echo "$BASE" | cut -d. -f2); MINOR=$(echo "$BASE" | cut -d. -f3)
-          NEW_MID=$MID; NEW_MINOR=$((MINOR + 1))
-          if [ "$NEW_MINOR" -ge 100 ]; then NEW_MID=$((MID + 1)); NEW_MINOR=0; fi
-          NEW_VER="${MAJOR}.${NEW_MID}.${NEW_MINOR}b"
+          NEW_VER=$(bash .github/next-version.sh b)   # = zuletzt in der dev-Vorschau gezeigte Nummer, mit b
           TODAY=$(TZ=Europe/Zurich date +"%d.%m.%Y")
           echo "Cache bible-full-v$CUR_CACHE → v$NEW_CACHE · Version $CUR_VER → $NEW_VER · $TODAY"
           sed -i "s/bible-full-v${CUR_CACHE}/bible-full-v${NEW_CACHE}/" sw.js

@@ -14,7 +14,7 @@ Immer alle sechs verlinkten Dateien lesen wenn `projekt.md` geöffnet wird:
 
 ## Deployment
 
-Entwickelt wird auf `dev` (liegt auch auf GitHub; Push auf `dev` → Vorschau unter `/bible-reader/dev/`). Deploy mit `./deploy.sh "Changelog-Zeile"` (Mac) oder der Action „Deploy (dev → main)“ (`.github/workflows/deploy.yml`, auch vom iPhone) — bumpt Version/Cache, schreibt den Log-Eintrag, merged `dev` → `main` und pusht. Details: `projekt-regeln.md`.
+Entwickelt wird auf `dev` (liegt auch auf GitHub; Push auf `dev` → Vorschau unter `/bible-reader/dev/`). Deploy mit `./deploy.sh "Changelog-Zeile"` (Mac) oder der Action „Deploy (dev → main)“ (`.github/workflows/deploy.yml`, auch vom iPhone) — bumpt Version/Cache, schreibt den Log-Eintrag, merged `dev` → `main` und pusht. Details: `projekt-regeln.md`. Versionen: dev-Vorschau zählt mit jedem Commit hoch (Suffix `a`, z.B. `1.11.43a`), der Deploy übernimmt die Nummer mit `b` — gemeinsam berechnet in `.github/next-version.sh`.
 
 Für iOS-Build: `./sync_www.sh` (spiegelt root → `www/` → `ios/` via Capacitor). `www/` und `ios/` nie manuell bearbeiten.
 

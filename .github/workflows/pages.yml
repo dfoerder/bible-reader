@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: main, path: site }
       - uses: actions/checkout@v4
-        with: { ref: dev, path: devsrc }
+        with: { ref: dev, path: devsrc, fetch-depth: 0 }   # Historie für die Versionszählung
         continue-on-error: true
       - name: Vorschau aus dev unter /dev/ einbauen
         run: |
@@ -32,11 +32,24 @@ jobs:
           sed -i "s/const CACHE_NAME = '/const CACHE_NAME = 'dev-/" site/dev/sw.js
           sed -i "s/k.startsWith('bible-full-')/k.startsWith('dev-bible-full-')/" site/dev/sw.js
           grep -q "startsWith('dev-bible-full-')" site/dev/sw.js || { echo "sw.js-Anpassung fehlgeschlagen"; exit 1; }
-          # Datentrennung + DEV-Markierung direkt nach <head> einfügen
-          python3 - <<'PY'
+          # Eigene Versionsnummer mit Suffix a (zählt mit jedem dev-Commit hoch, siehe next-version.sh)
+          DEV_VER=$(cd devsrc && bash .github/next-version.sh a)
+          echo "Vorschau-Version: $DEV_VER"
+          sed -i "s/APP_VERSION = '[^']*'/APP_VERSION = '${DEV_VER}'/" site/dev/index.html
+          grep -q "APP_VERSION = '${DEV_VER}'" site/dev/index.html || { echo "Versions-Ersetzung fehlgeschlagen"; exit 1; }
+          # DEV-Icons und -Namen (Homescreen-Symbol und Titel unterscheiden sich von der echten App)
+          cp devsrc/.github/dev-icon-192.png site/dev/icon-192.png
+          cp devsrc/.github/dev-icon-512.png site/dev/icon-512.png
+          # Datentrennung + DEV-Markierung direkt nach <head> einfügen, Namen anpassen
+          DEV_VER="$DEV_VER" python3 - <<'PY'
+          import json,os,re
           p='site/dev/index.html'; t=open(p,encoding='utf-8').read()
-          shim=open('devsrc/.github/dev-shim.html',encoding='utf-8').read()
+          shim=open('devsrc/.github/dev-shim.html',encoding='utf-8').read().replace('__DEV_VERSION__',os.environ['DEV_VER'])
+          t=re.sub(r'(<meta name="apple-mobile-web-app-title" content=")([^"]*)"',lambda m:m.group(1)+'DEV '+m.group(2)+'"',t,count=1)
           i=t.index('<head>')+len('<head>'); open(p,'w',encoding='utf-8').write(t[:i]+'\n'+shim+t[i:])
+          m='site/dev/manifest.json'; j=json.load(open(m,encoding='utf-8'))
+          j['name']='DEV '+j['name']; j['short_name']='DEV '+j['short_name']; j['theme_color']='#d33333'
+          json.dump(j,open(m,'w',encoding='utf-8'),ensure_ascii=False,indent=2)
           PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
