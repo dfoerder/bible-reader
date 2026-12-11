@@ -134,7 +134,7 @@ Eigennamen sind aus den Übungen ausgenommen, bis auf die **wichtigsten mit Lern
 - Ergebnis: A1 bis C2; setzt auch die Trainingsstufen (`bible-train-step`, `bible-freq-step`)
 - Passt die Vokabelanzeige automatisch an
 - Jederzeit wiederholbar in den Einstellungen; überspringbar über „Einstufungstest überspringen" (setzt B1)
-- Ein abgeschlossener Test leert die **angetippten Wörter** (`tappedWords`): Wörter unter dem Level, die man im Text angetippt hat, gelten sonst in jedem Kapitel als zu übende Wörter (und werden dort, wo sie als unbekannt markiert sind, übersetzt) — ein versehentlich angetipptes „und“ bliebe so trotz bestandenem Test überall. Ebenso nimmt „✓ kenne ich“ beim Durchgehen der Wörter (Kapitel und Buch) ein angetipptes Wort wieder heraus
+- Der Test lässt die Wörter im Training (`tappedWords`, über „Ins Training aufnehmen“) unverändert; herausnehmen über „Im Training – herausnehmen“ oder „✓ kenne ich“ beim Durchgehen der Wörter (Kapitel und Buch)
 - **Festlegung:** Der Test gehört zur **Sprache** (`LEVEL_TEST_DATA` ist nach Studiensprache geschlüsselt), die Trainingsdaten dagegen zur **Übersetzung** (`wordsPath` je `BIBLES`-Eintrag). Solange es je Sprache nur eine Übersetzung gibt, fällt der Unterschied nicht auf.
 - Wer die Hauptbibel wechselt und den Test für die neue Sprache noch nicht gemacht hat, bekommt ihn direkt beim Wechsel (`levelTestPending()` in `index.html`). Der Merker liegt unter dem Instanz-Präfix — bei einer zweiten Übersetzung derselben Sprache käme der Test dort erneut; das wäre die Stelle zum Nachziehen
 

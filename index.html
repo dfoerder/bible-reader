@@ -4439,10 +4439,6 @@ function App({data}){
   const onLevelTestComplete=useCallback(level=>{
     const step=levelToStep(level);
     setUserStep(step);LS.set('bible-level-tested',true);LS.set('bible-train-step',step);LS.set('bible-freq-step',step);
-    // Neue Einstufung = neuer Start: angetippte Wörter (auch versehentlich angetippte
-    // Grundwörter wie „und“/„sein“) würden sonst trotz bestandenem Test in jedem Kapitel
-    // als zu übende Wörter erscheinen und im Text übersetzt.
-    setTappedWords(new Set());
     rawLSset('bible-onboarded',true);setPhase('nav');
   },[]);
 
