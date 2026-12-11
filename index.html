@@ -4407,6 +4407,10 @@ function App({data}){
   const onLevelTestComplete=useCallback(level=>{
     const step=levelToStep(level);
     setUserStep(step);LS.set('bible-level-tested',true);LS.set('bible-train-step',step);LS.set('bible-freq-step',step);
+    // Neue Einstufung = neuer Start: angetippte Wörter (auch versehentlich angetippte
+    // Grundwörter wie „und“/„sein“) würden sonst trotz bestandenem Test in jedem Kapitel
+    // als zu übende Wörter erscheinen und im Text übersetzt.
+    setTappedWords(new Set());
     rawLSset('bible-onboarded',true);setPhase('nav');
   },[]);
 
@@ -5078,6 +5082,9 @@ function App({data}){
   const tapWord=useCallback(lemma=>{
     setTappedWords(p=>{const n=new Set(p);if(n.has(lemma)){n.delete(lemma);setUnknownWords(u=>{const nu=new Set(u);nu.delete(lemma);return nu})}else{n.add(lemma);setUnknownWords(u=>new Set([...u,lemma]))}return n});
   },[]);
+  // „Kenne ich“ beim Durchgehen: ein angetipptes Wort ist damit erledigt — sonst bliebe es
+  // (z.B. ein versehentlich angetipptes „und“) in jedem Kapitel bei den zu übenden Wörtern.
+  const untap=useCallback(lemma=>setTappedWords(p=>{if(!p.has(lemma))return p;const n=new Set(p);n.delete(lemma);return n}),[]);
   const togglePhraseWord=useCallback((vn,pos)=>{setExpandedPhraseWords(p=>{const k=`${vn}_${pos}`;const n=new Set(p);if(n.has(k))n.delete(k);else n.add(k);return n})},[]);
 
   const changeFontSize=useCallback(v=>{setFontSize(v);FONT_LS.set('bible-font-size',v)},[]);
@@ -6143,7 +6150,7 @@ function App({data}){
                   {hasAnno&&item.lemma&&<p style={{fontSize:11,color:'var(--t-muted2)',fontFamily:sans,margin:'4px 0 0'}}>{tl('lemmaOcc',t('lemmaOcc').replace('{b}',lemmaFreq?.[item.lemma]??'–').replace('{k}',bookLemmaCounts[item.lemma]||0))}</p>}
                 </div>
                 <div style={{display:'flex',gap:10,justifyContent:'center'}}>
-                  <button onClick={()=>{trainWord(key,1);const nk=reviewKnownCount+1;setReviewKnownCount(nk);const next=vocabReviewIdx+1;const sinceBase=next-reviewCheckBase;if(sinceBase>=20&&!levelSuggestion&&!levelSuggestDone&&nk/sinceBase>=0.85){if(userStep<SUBSTEPS.length-1)setLevelSuggestion(userStep+1)}setUnknownWords(u=>{const n=new Set(u);n.delete(key);return n});setVocabReviewIdx(next);setVocabSettingsOpen(false)}} style={{padding:'10px 20px',border:'1.5px solid var(--t-green)',borderRadius:8,background:'var(--t-green-bg)',color:'var(--t-green)',fontSize:24,cursor:'pointer',lineHeight:1}}>&#x2713;</button>
+                  <button onClick={()=>{trainWord(key,1);untap(key);const nk=reviewKnownCount+1;setReviewKnownCount(nk);const next=vocabReviewIdx+1;const sinceBase=next-reviewCheckBase;if(sinceBase>=20&&!levelSuggestion&&!levelSuggestDone&&nk/sinceBase>=0.85){if(userStep<SUBSTEPS.length-1)setLevelSuggestion(userStep+1)}setUnknownWords(u=>{const n=new Set(u);n.delete(key);return n});setVocabReviewIdx(next);setVocabSettingsOpen(false)}} style={{padding:'10px 20px',border:'1.5px solid var(--t-green)',borderRadius:8,background:'var(--t-green-bg)',color:'var(--t-green)',fontSize:24,cursor:'pointer',lineHeight:1}}>&#x2713;</button>
                   <button onClick={()=>{trainWord(key,0);const next=vocabReviewIdx+1;const sinceBase=next-reviewCheckBase;if(sinceBase>=20&&!levelSuggestion&&!levelSuggestDone&&reviewKnownCount/sinceBase>=0.85){if(userStep<SUBSTEPS.length-1)setLevelSuggestion(userStep+1)}setUnknownWords(u=>new Set([...u,key]));setVocabReviewIdx(next);setVocabSettingsOpen(false)}} style={{padding:'10px 20px',border:'1.5px solid var(--t-accent)',borderRadius:8,background:'var(--t-accent-bg)',color:'var(--t-accent)',fontSize:24,cursor:'pointer',lineHeight:1}}>?</button>
                 </div>
                 {levelSuggestion&&<div style={{margin:'12px 0',padding:'12px',background:'var(--t-green-bg)',border:'1.5px solid var(--t-green)',borderRadius:8,textAlign:'center'}}>
@@ -6187,7 +6194,7 @@ function App({data}){
                 const item=bookQuizWords[bookReviewIdx];
                 const key=item.lemma||item.word;
                 const mark=known=>{
-                  trainWord(key,known?1:0);
+                  trainWord(key,known?1:0);if(known)untap(key);
                   setBookUnknown(u=>{const n=new Set(u);known?n.delete(key):n.add(key);return n});
                   // Kommt das Wort auch im offenen Kapitel vor, dort genauso markieren
                   if(chapLemmaSet.has(key))setUnknownWords(u=>{const n=new Set(u);known?n.delete(key):n.add(key);return n});
