@@ -567,6 +567,10 @@ const I18N={
   showXref:{de:'Querverweise beim Antippen der Versnummer',en:'Cross-references when tapping a verse number',es:'Referencias cruzadas al tocar el número de versículo',it:'Riferimenti incrociati toccando il numero del versetto',fr:'Références croisées en touchant le numéro du verset'},
   // Benannte Lesezeichen (versgenau, mit Verlauf)
   allSettings:{de:'Alle Einstellungen',en:'All settings',es:'Todos los ajustes',it:'Tutte le impostazioni',fr:'Tous les réglages'},
+  wmAddPool:{de:'Ins Training aufnehmen',en:'Add to training',es:'Añadir al entrenamiento',it:'Aggiungi all’allenamento',fr:'Ajouter à l’entraînement'},
+  wmInPool:{de:'Im Training – herausnehmen',en:'In training – remove',es:'En el entrenamiento – quitar',it:'In allenamento – togli',fr:'À l’entraînement – retirer'},
+  wmOcc:{de:'Alle Vorkommen in der Bibel durchgehen',en:'Go through all occurrences in the Bible',es:'Recorrer todas las apariciones en la Biblia',it:'Scorri tutte le occorrenze nella Bibbia',fr:'Parcourir toutes les occurrences dans la Bible'},
+  wmOccLoading:{de:'suche … {d}/{t} Bücher',en:'searching … {d}/{t} books',es:'buscando … {d}/{t} libros',it:'cerco … {d}/{t} libri',fr:'recherche … {d}/{t} livres'},
   bookmarksTitle:{de:'Lesezeichen',en:'Bookmarks',es:'Marcadores',it:'Segnalibri',fr:'Signets'},
   helpBookmarks:{de:'Lesezeichen mit eigenem Namen, z. B. „Hauskreis“ oder „Bibel in einem Jahr“. Setzen: beim Lesen auf eine Versnummer tippen → „Lesezeichen setzen“. Ein Lesezeichen wandert mit: Setzt du es neu, rückt es an die neue Stelle, und der Verlauf hält fest, wann du wo warst.',en:'Bookmarks with their own name, e.g. “House group” or “Bible in a year”. To set one, tap a verse number while reading → “Set bookmark”. A bookmark moves along: setting it again moves it to the new place, and its history records when you were where.',es:'Marcadores con nombre propio, p. ej. «Grupo en casa» o «La Biblia en un año». Para ponerlo, toca un número de versículo al leer → «Poner marcador». El marcador avanza contigo: al ponerlo de nuevo se mueve al nuevo lugar, y el historial guarda cuándo estuviste dónde.',it:'Segnalibri con un nome proprio, ad es. «Gruppo in casa» o «La Bibbia in un anno». Per metterlo, tocca il numero di un versetto durante la lettura → «Metti segnalibro». Il segnalibro si sposta con te: rimettendolo passa al nuovo punto, e la cronologia registra quando eri dove.',fr:'Signets avec un nom à eux, p. ex. « Groupe de maison » ou « La Bible en un an ». Pour en poser un, touche un numéro de verset pendant la lecture → « Poser un signet ». Le signet avance avec toi : le reposer le déplace au nouvel endroit, et l’historique garde quand tu étais où.'},
   bmEmpty:{de:'Noch keine Lesezeichen. Tippe beim Lesen auf eine Versnummer und wähle „Lesezeichen setzen“.',en:'No bookmarks yet. While reading, tap a verse number and choose “Set bookmark”.',es:'Aún no hay marcadores. Al leer, toca un número de versículo y elige «Poner marcador».',it:'Ancora nessun segnalibro. Durante la lettura tocca il numero di un versetto e scegli «Metti segnalibro».',fr:'Pas encore de signets. Pendant la lecture, touche un numéro de verset et choisis « Poser un signet ».'},
@@ -3273,6 +3277,28 @@ async function fetchAnno(nr){
   }catch(e){}
   return null;
 }
+// Alle Verse der ganzen Bibel, in denen ein Lemma annotiert ist (Einzelwort oder Phrase),
+// in kanonischer Reihenfolge: [{nr,c,v}]. Buch für Buch geladen; was nicht schon im
+// Cache liegt, wird nach dem Durchsuchen verworfen (die Annotationen aller Bücher
+// zusammen sind ~70 MB — die sollen nicht im Speicher des iPhones bleiben).
+async function scanLemmaOccurrences(lemma,bookNrs,onProgress,isCancelled){
+  const out=[];
+  for(let k=0;k<bookNrs.length;k++){
+    if(isCancelled&&isCancelled())return null;
+    const nr=bookNrs[k];
+    let d=_annoCache[nr];
+    if(!d&&INSTANCE.annoDir){try{const src=bookSrc(INSTANCE,nr);const r=await dataFetch(src.annoDir+nr+src.annoSuffix);if(r.ok)d=await r.json();}catch(e){}}
+    const chs=d&&d.chapters;
+    if(chs)for(const c of Object.keys(chs).map(Number).sort((a,b)=>a-b)){
+      const ch=chs[c];
+      for(const v of Object.keys(ch).map(Number).sort((a,b)=>a-b)){
+        if((ch[v]||[]).some(a=>a&&a.lemma===lemma))out.push({nr,c,v});
+      }
+    }
+    if(onProgress)onProgress(k+1,bookNrs.length,out.length);
+  }
+  return out;
+}
 // Rohe Annotations-Kapitel → Anzeige-Glossen: pro Wort wird das Feld
 // [glossField] (= langCode der Hilfsbibel) als interne `.de`-Rolle übernommen.
 // Wörter ohne Gloss in dieser Sprache entfallen (→ unannotiert, reines Lesen).
@@ -4047,6 +4073,12 @@ function App({data}){
   const [learnedWords,setLearnedWords]=useState(new Set(saved.learnedWords||[]));
   const [revealedWords,setRevealedWords]=useState(new Set());
   const [expandedPhraseWords,setExpandedPhraseWords]=useState(new Set());
+  // Kurz eingeblendete Übersetzungen von Wörtern unter dem Level (Tipp aufs Wort, nochmal
+  // Tipp blendet aus) — nur fürs Lesen, nicht der Trainings-Pool; gilt fürs offene Kapitel.
+  const [peekWords,setPeekWords]=useState(new Set());
+  const [wordMenu,setWordMenu]=useState(null);   // Auswahl nach Tipp auf eine Übersetzung: {key,form,gloss}
+  const [occNav,setOccNav]=useState(null);       // Vorkommen durchgehen: {lemma,form,list,idx,loading,done,total}
+  const occCancelRef=useRef(0);
   const [tappedWords,setTappedWords]=useState(new Set(saved.tappedWords||[]));
   const [wordData,setWordData]=useState(()=>{
     let wd=LS.get('bible-word-data');
@@ -4520,6 +4552,60 @@ function App({data}){
     openChapter(bi,p.c-1);
     setTimeout(()=>{scrollVerseIntoView(p.v);setExpandedVerses(new Set([p.v]))},500);
   };
+  // ── Vorkommen eines Wortes durchgehen ──
+  const goOcc=(nav,idx)=>{
+    const o=nav.list[idx];if(!o)return;
+    setOccNav({...nav,idx});
+    const bi=books.findIndex(x=>x.nr===o.nr);if(bi<0)return;
+    if(bi===bookIdx&&o.c===chapNum){scrollVerseIntoView(o.v);return;}
+    openChapter(bi,o.c-1);
+    setTimeout(()=>scrollVerseIntoView(o.v),500);
+  };
+  const startOcc=async(key,form)=>{
+    setWordMenu(null);
+    const tok=++occCancelRef.current;
+    const here={nr:bookNr,c:chapNum};
+    setOccNav({lemma:key,form,list:[],idx:-1,loading:true,done:0,total:books.length});
+    const list=await scanLemmaOccurrences(key,books.map(b=>b.nr),(done,total)=>{if(occCancelRef.current===tok)setOccNav(n=>n&&n.lemma===key?{...n,done,total}:n)},()=>occCancelRef.current!==tok);
+    if(!list||occCancelRef.current!==tok)return;
+    // Beim gerade gelesenen Vers einsteigen (erstes Vorkommen ab dieser Stelle)
+    const vNow=visibleVerseRef.current||1;
+    let idx=list.findIndex(o=>o.nr===here.nr&&o.c===here.c&&o.v>=vNow);
+    if(idx<0)idx=list.findIndex(o=>o.nr>here.nr||(o.nr===here.nr&&o.c>=here.c));
+    if(idx<0)idx=0;
+    const nav={lemma:key,form,list,idx,loading:false};
+    setOccNav(nav);
+    if(list.length)goOcc(nav,idx);
+  };
+  const closeOcc=()=>{occCancelRef.current++;setOccNav(null)};
+  const occCur=occNav&&!occNav.loading?occNav.list[occNav.idx]:null;
+  const wordMenuEl=wordMenu&&(()=>{
+    const k=wordMenu.key,inPool=tappedWords.has(k),n=lemmaFreq?.[k];
+    const close=()=>setWordMenu(null);
+    const btn={...S.navBtn,background:'var(--t-card-solid,#fff)',fontSize:15,padding:'11px 14px',width:'100%',textAlign:'left',margin:0};
+    return(<div style={{...S.deOverlay,background:'rgba(0,0,0,0.55)'}} onClick={close}><div style={{...S.deDialog,maxWidth:380,width:'calc(100% - 48px)',textAlign:'left',padding:'18px 20px',fontFamily:sans}} onClick={e=>e.stopPropagation()}>
+      <p style={{margin:'0 0 2px',fontWeight:700,fontSize:17,color:'var(--t-title)'}}>{wordMenu.form}</p>
+      <p style={{margin:'0 0 14px',fontSize:14,color:'var(--t-text2)'}}>{wordMenu.gloss}{k!==wordMenu.form?<span style={{color:'var(--t-muted)'}}> · {k}</span>:null}</p>
+      <div style={{display:'flex',flexDirection:'column',gap:8}}>
+        {inPool
+          ?<button onClick={()=>{untap(k);close()}} style={btn}>✓ {t('wmInPool')}</button>
+          :<button onClick={()=>{addToTraining(k);close()}} style={btn}>＋ {t('wmAddPool')}</button>}
+        <button onClick={()=>startOcc(k,wordMenu.form)} style={btn}>🔎 {t('wmOcc')}{n?<span style={{color:'var(--t-muted)',fontSize:13}}> ({n}×)</span>:null}</button>
+      </div>
+      <div style={{textAlign:'right',marginTop:14}}><button onClick={close} style={{...S.navBtn,background:'var(--t-card-solid,#fff)'}}>{t('cancel')}</button></div>
+    </div></div>);
+  })();
+  const occBarEl=occNav&&(<div style={{display:'flex',alignItems:'center',gap:6,padding:'6px 8px',margin:'0 0 6px',background:'var(--t-accent-bg)',border:'1px solid var(--t-accent)',borderRadius:8,fontFamily:sans,fontSize:14}} onClick={e=>e.stopPropagation()}>
+    <span style={{flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',color:'var(--t-title)'}}>
+      🔎 <b>{occNav.form}</b>{' '}
+      <span style={{color:'var(--t-muted)'}}>{occNav.loading?t('wmOccLoading').replace('{d}',occNav.done||0).replace('{t}',occNav.total||'…'):occNav.list.length?`${occNav.idx+1} / ${occNav.list.length}${occCur?' · '+(bmPosLabel({bk:occCur.nr,c:occCur.c,v:occCur.v})||''):''}`:t('noResults')}</span>
+    </span>
+    {!occNav.loading&&occNav.list.length>1&&<>
+      <button onClick={()=>goOcc(occNav,(occNav.idx-1+occNav.list.length)%occNav.list.length)} style={{...S.navBtn,margin:0,padding:'4px 12px',background:'var(--t-card-solid,#fff)'}}>‹</button>
+      <button onClick={()=>goOcc(occNav,(occNav.idx+1)%occNav.list.length)} style={{...S.navBtn,margin:0,padding:'4px 12px',background:'var(--t-card-solid,#fff)'}}>›</button>
+    </>}
+    <button onClick={closeOcc} style={{...S.navBtn,margin:0,padding:'4px 10px',background:'var(--t-card-solid,#fff)'}}>✕</button>
+  </div>);
   // Lesezeichen sortiert: zuletzt gesetztes zuerst
   const namedBmsSorted=useMemo(()=>[...namedBms].sort((a,b)=>(nbPos(b)?.at??b.created)-(nbPos(a)?.at??a.created)),[namedBms]);
   const bmDialogEl=bmDialog&&(()=>{
@@ -4729,7 +4815,7 @@ function App({data}){
     tts.stop();tts.lastStoppedVerse.current=null;
     saveBookmark(bookIdx,chapIdx,visibleVerseRef.current);
     setBookIdx(bi);setChapIdx(ci);saveBookmark(bi,ci);visibleVerseRef.current=1;
-    setUnknownWords(loadChapterWords(bi,ci));setLearnedWords(new Set());setRevealedWords(new Set());setExpandedVerses(new Set());setShowAllDe(false);setChapTrain(null);setChapTab(null);setReviewDone(!!LS.get(reviewKey(bi,ci)));setReviewKnownCount(0);setReviewCheckBase(0);setLevelSuggestion(null);
+    setUnknownWords(loadChapterWords(bi,ci));setPeekWords(new Set());setLearnedWords(new Set());setRevealedWords(new Set());setExpandedVerses(new Set());setShowAllDe(false);setChapTrain(null);setChapTab(null);setReviewDone(!!LS.get(reviewKey(bi,ci)));setReviewKnownCount(0);setReviewCheckBase(0);setLevelSuggestion(null);
     const nr=books[bi].nr;
     setLoading(true);
     try{
@@ -5084,6 +5170,18 @@ function App({data}){
   },[]);
   // „Kenne ich“ beim Durchgehen: ein angetipptes Wort ist damit erledigt — sonst bliebe es
   // (z.B. ein versehentlich angetipptes „und“) in jedem Kapitel bei den zu übenden Wörtern.
+  const peek=useCallback(key=>{
+    setPeekWords(p=>{const n=new Set(p);n.has(key)?n.delete(key):n.add(key);return n});
+    setLearnedWords(p=>{if(!p.has(key))return p;const n=new Set(p);n.delete(key);return n});
+    setRevealedWords(p=>{if(!p.has(key))return p;const n=new Set(p);n.delete(key);return n});
+  },[]);
+  const addToTraining=useCallback(key=>{
+    setTappedWords(p=>new Set([...p,key]));
+    setUnknownWords(u=>new Set([...u,key]));
+    setPeekWords(p=>{if(!p.has(key))return p;const n=new Set(p);n.delete(key);return n});
+    // Für das allgemeine Vokabeltraining als „unbekannt“ einstufen, falls noch nie geübt
+    if(!(wordData[key]&&wordData[key].familiarity>=0))trainWord(key,0);
+  },[wordData,trainWord]);
   const untap=useCallback(lemma=>setTappedWords(p=>{if(!p.has(lemma))return p;const n=new Set(p);n.delete(lemma);return n}),[]);
   const togglePhraseWord=useCallback((vn,pos)=>{setExpandedPhraseWords(p=>{const k=`${vn}_${pos}`;const n=new Set(p);if(n.has(k))n.delete(k);else n.add(k);return n})},[]);
 
@@ -6006,6 +6104,7 @@ function App({data}){
         <button onClick={()=>{setSearchOpen(s=>!s);setChapPickerOpen(false)}} style={{...barBtn,marginRight:-8}} title={t('search')}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" style={{display:'block'}}><circle cx="11" cy="11" r="6"/><line x1="16" y1="16" x2="21" y2="21"/></svg></button>
           </>}
       </div>
+      {occBarEl}
       {searchOpen&&<div style={{padding:'6px 0 8px'}} onClick={e=>e.stopPropagation()}>
         <form onSubmit={e=>{e.preventDefault();doSearch(searchQuery,searchScope)}} style={{display:'flex',gap:6}}>
           <input value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder={t('searchPlaceholder')} style={{flex:1,minWidth:0,padding:'6px 10px',border:'1px solid var(--t-border)',borderRadius:6,fontSize:16,fontFamily:sans,background:'var(--t-bg)',color:'var(--t-text)'}} autoFocus/>
@@ -6295,8 +6394,12 @@ function App({data}){
               const isPhrase=annoIsMulti(anno);
               const isAboveLevel=annoStep(anno.level,anno.lemma)>userStep;
               const isTapped=tappedWords.has(key);
-              if(isAboveLevel||isTapped){
-                const isUnknown=unknownWords.has(key)||(!reviewDone&&isAboveLevel&&autoTranslate);
+              const isPeek=peekWords.has(key);
+              if(isAboveLevel||isTapped||isPeek){
+                const isUnknown=isPeek||unknownWords.has(key)||(!reviewDone&&isAboveLevel&&autoTranslate);
+                // Tipp aufs Wort blendet die Übersetzung wieder aus; Tipp auf die Übersetzung öffnet die Auswahl
+                const hideTr=()=>{if(isPeek&&!isAboveLevel&&!isTapped)peek(key);else markLearned(key)};
+                const openMenu=()=>setWordMenu({key,form:anno.form||token.replace(/[^\p{L}\p{M}'’ -]/gu,''),gloss:anno.de,level:anno.level});
                 if(!isUnknown)return <span key={i} className={hl} style={{cursor:'pointer'}} onClick={()=>setUnknownWords(u=>new Set([...u,key]))}>{token}</span>;
                 const isL=learnedWords.has(key);
                 const isR=revealedWords.has(key);
@@ -6306,15 +6409,15 @@ function App({data}){
                   const phr=isPhrase&&!showTr?S.phraseWord:null;
                   const sgl=isPhrase?result.single:null;
                   const pwExp=sgl&&expandedPhraseWords.has(`${verse.n}_${pos}`);
-                  if(showTr){const phE=isPhrase?S.phraseWord:null;return(<span key={i}><span style={S.wg}><span className={hl} style={{...phE,...(sgl&&!pwExp?{cursor:'pointer'}:{})}} onClick={sgl&&!pwExp?()=>togglePhraseWord(verse.n,pos):undefined}>{word}</span>{pwExp?<span style={{...S.tr,fontSize:pillSize,cursor:'pointer'}} onClick={()=>togglePhraseWord(verse.n,pos)} title={`${sgl.lemma} (${sgl.level})`}>{sgl.de}</span>:null}<span style={{...S.tr,fontSize:pillSize}} onClick={()=>markLearned(key)} title={`${anno.lemma} (${anno.level})`}>{anno.de}</span></span>{punct}</span>)}
+                  if(showTr){const phE=isPhrase?S.phraseWord:null;return(<span key={i}><span style={S.wg}><span className={hl} style={{...phE,cursor:'pointer'}} onClick={sgl&&!pwExp?()=>togglePhraseWord(verse.n,pos):hideTr}>{word}</span>{pwExp?<span style={{...S.tr,fontSize:pillSize,cursor:'pointer'}} onClick={()=>togglePhraseWord(verse.n,pos)} title={`${sgl.lemma} (${sgl.level})`}>{sgl.de}</span>:null}<span style={{...S.tr,fontSize:pillSize,cursor:'pointer'}} onClick={openMenu} title={`${anno.lemma} (${anno.level})`}>{anno.de}</span></span>{punct}</span>)}
                   if(sgl){return(<span key={i}><span style={S.wg}><span className={hl} style={{...phr,...(!pwExp?{cursor:'pointer'}:{})}} onClick={!pwExp?()=>togglePhraseWord(verse.n,pos):undefined}>{word}</span>{pwExp?<span style={{...S.tr,fontSize:pillSize,cursor:'pointer'}} onClick={()=>togglePhraseWord(verse.n,pos)} title={`${sgl.lemma} (${sgl.level})`}>{sgl.de}</span>:null}</span>{punct}</span>)}
-                  return(<span key={i}><span style={S.wg}><span className={hl} style={phr}>{word}</span></span>{punct}</span>);
+                  return(<span key={i}><span style={S.wg}><span className={hl} style={{...phr,cursor:'pointer'}} onClick={hideTr}>{word}</span></span>{punct}</span>);
                 }
                 if(!isR)return <span key={i} className={hl} style={S.known} onClick={()=>unlearn(key)}>{token}</span>;
                 return <span key={i} className={hl} style={{cursor:'pointer'}} onClick={()=>{setLearnedWords(p=>{const n=new Set(p);n.delete(key);return n});setRevealedWords(p=>{const n=new Set(p);n.delete(key);return n})}}>{token}</span>;
               }
               // Below-level word with annotation: clickable to add as unknown
-              return <span key={i} className={hl} style={{cursor:'pointer'}} onClick={()=>tapWord(key)}>{token}</span>;
+              return <span key={i} className={hl} style={{cursor:'pointer'}} onClick={()=>peek(key)}>{token}</span>;
             }
             return <span key={i} className={hl}>{token}</span>;
           } else {
@@ -6328,7 +6431,9 @@ function App({data}){
             return <span key={i} className={hl} style={{cursor:'pointer'}} onClick={()=>{setLearnedWords(p=>{const n=new Set(p);n.delete(clean);return n});setRevealedWords(p=>{const n=new Set(p);n.delete(clean);return n})}}>{token}</span>;
           }
           })();
-          return bridgeGap.has(pos)?<span key={i} style={S.phraseBridge}>{el}</span>:el;
+          const el2=occCur&&occCur.v===verse.n&&occCur.nr===bookNr&&occCur.c===chapNum&&useAnno&&getAnnotation(annotations,bookName,chapNum,verse.n,pos)?.anno.lemma===occNav.lemma
+            ?<span key={i} style={{background:'var(--t-accent-bg)',boxShadow:'0 0 0 2px var(--t-accent)',borderRadius:3}}>{el}</span>:el;
+          return bridgeGap.has(pos)?<span key={i} style={S.phraseBridge}>{el2}</span>:el2;
         })}{' '}
       </span>
       {showDe&&deText&&<div dir="auto" style={{...S.deVerse,fontSize:deSize,lineHeight:lineHeightTr,cursor:'pointer'}} onClick={()=>setDePrompt(showAllDe?'hide':'show')}>{deText}</div>}
@@ -6382,6 +6487,7 @@ function App({data}){
     </div>}
 
     {bmDialogEl}
+    {wordMenuEl}
     {noteDialogEl}
     {bmToast&&<div style={{position:'fixed',left:'50%',bottom:90,transform:'translateX(-50%)',background:'var(--t-title)',color:'var(--t-bg)',padding:'8px 14px',borderRadius:8,fontFamily:sans,fontSize:14,zIndex:1001,boxShadow:'0 4px 14px rgba(0,0,0,0.25)',maxWidth:'calc(100% - 40px)'}}>🔖 {bmToast}</div>}
     {xrefOpen&&<div style={S.deOverlay} onClick={()=>setXrefOpen(null)}>

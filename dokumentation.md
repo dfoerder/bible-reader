@@ -21,7 +21,8 @@
 - Wort-für-Wort Annotationen mit deutscher Übersetzung
 - CEFR-Schwierigkeitsstufen (A1–C2) pro Wort
 - Wörter oberhalb des Benutzerniveaus werden automatisch mit Übersetzung angezeigt — das Lese-Level ist sublevel-genau (18 Stufen A1.1…C2.3), sodass sich Text-Hervorhebung und schwierige Wörter feinstufig anpassen
-- Tippen auf ein Wort zeigt die deutsche Übersetzung
+- **Tipp aufs Wort** zeigt die Übersetzung (Wörter unter dem Level nur fürs Lesen, `peekWords`, gilt fürs offene Kapitel — sie kommen dadurch *nicht* ins Training); **nochmal Tipp aufs Wort** blendet sie wieder aus (auch bei automatisch übersetzten Wörtern über dem Level). Bei Phrasen klappt der Tipp auf ein Teilwort weiterhin dessen Einzelübersetzung auf
+- **Tipp auf die Übersetzung** öffnet eine Auswahl (`wordMenu`): **„Ins Training aufnehmen“** (Lemma in `tappedWords` → in jedem Kapitel bei den zu übenden Wörtern; noch nie geübte Wörter bekommen fam=0 fürs allgemeine Training) bzw. „Im Training – herausnehmen“, und **„Alle Vorkommen in der Bibel durchgehen“**: `scanLemmaOccurrences` durchsucht die Annotationen aller Bücher (Einzelwort und Phrase, nicht gecachte Bücher werden danach verworfen) und blendet unter der Kopfleiste eine Leiste „🔎 Wort 3 / 120 · Röm 8,28 ‹ › ✕“ ein; Einstieg beim ersten Vorkommen ab der aktuellen Lesestelle, das Wort ist im Vers umrandet
 - Deutsche Parallelübersetzung ein-/ausblendbar pro Vers
 - Wahl zwischen 2 deutschen Übersetzungen: Luther 1912 (modernisiert), Wörtlich (WEB→DE)
 - Eigennamen mit deutschen Entsprechungen annotiert (Christ→Christus, Moses→Mose, Egypt→Ägypten)
