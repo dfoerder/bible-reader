@@ -566,6 +566,7 @@ const I18N={
   showAllDeVerses:{de:'Verse der Hilfsbibel immer einblenden',en:'Always show helper Bible verses'},
   showXref:{de:'Querverweise beim Antippen der Versnummer',en:'Cross-references when tapping a verse number',es:'Referencias cruzadas al tocar el número de versículo',it:'Riferimenti incrociati toccando il numero del versetto',fr:'Références croisées en touchant le numéro du verset'},
   // Benannte Lesezeichen (versgenau, mit Verlauf)
+  allSettings:{de:'Alle Einstellungen',en:'All settings',es:'Todos los ajustes',it:'Tutte le impostazioni',fr:'Tous les réglages'},
   bookmarksTitle:{de:'Lesezeichen',en:'Bookmarks',es:'Marcadores',it:'Segnalibri',fr:'Signets'},
   helpBookmarks:{de:'Lesezeichen mit eigenem Namen, z. B. „Hauskreis“ oder „Bibel in einem Jahr“. Setzen: beim Lesen auf eine Versnummer tippen → „Lesezeichen setzen“. Ein Lesezeichen wandert mit: Setzt du es neu, rückt es an die neue Stelle, und der Verlauf hält fest, wann du wo warst.',en:'Bookmarks with their own name, e.g. “House group” or “Bible in a year”. To set one, tap a verse number while reading → “Set bookmark”. A bookmark moves along: setting it again moves it to the new place, and its history records when you were where.',es:'Marcadores con nombre propio, p. ej. «Grupo en casa» o «La Biblia en un año». Para ponerlo, toca un número de versículo al leer → «Poner marcador». El marcador avanza contigo: al ponerlo de nuevo se mueve al nuevo lugar, y el historial guarda cuándo estuviste dónde.',it:'Segnalibri con un nome proprio, ad es. «Gruppo in casa» o «La Bibbia in un anno». Per metterlo, tocca il numero di un versetto durante la lettura → «Metti segnalibro». Il segnalibro si sposta con te: rimettendolo passa al nuovo punto, e la cronologia registra quando eri dove.',fr:'Signets avec un nom à eux, p. ex. « Groupe de maison » ou « La Bible en un an ». Pour en poser un, touche un numéro de verset pendant la lecture → « Poser un signet ». Le signet avance avec toi : le reposer le déplace au nouvel endroit, et l’historique garde quand tu étais où.'},
   bmEmpty:{de:'Noch keine Lesezeichen. Tippe beim Lesen auf eine Versnummer und wähle „Lesezeichen setzen“.',en:'No bookmarks yet. While reading, tap a verse number and choose “Set bookmark”.',es:'Aún no hay marcadores. Al leer, toca un número de versículo y elige «Poner marcador».',it:'Ancora nessun segnalibro. Durante la lettura tocca il numero di un versetto e scegli «Metti segnalibro».',fr:'Pas encore de signets. Pendant la lecture, touche un numéro de verset et choisis « Poser un signet ».'},
@@ -6103,6 +6104,8 @@ function App({data}){
             <span style={S.speedValue}>{tts.speed.toFixed(2)}×</span>
           </div>
         </div>
+        {/* Sprung in die vollständigen Einstellungen; „Zurück“ dort führt an dieselbe Stelle im Kapitel */}
+        <button onClick={()=>{tts.stop();const el=document.querySelector('.phone-screen');savedScrollRef.current=el?el.scrollTop:window.scrollY;prevPhaseRef.current=phase;setPhase('settings')}} style={{...S.navBtn,width:'100%',padding:'9px 14px',fontSize:14}}>⚙ {t('allSettings')}</button>
         </>}
       </div>}
       {chapTab==='training'&&<div style={{padding:'12px'}}>
