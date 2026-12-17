@@ -1655,21 +1655,21 @@ function nbPlace(list,id,name,pos,now){
 // des Abschnitts bekommt das Thema). Wie die Lesezeichen übersetzungsunabhängig
 // (Buchnummer:Kapitel:Vers) und ohne Instanz-Präfix gespeichert.
 //   {cats:[{id,name,color}], verses:{"bk:c:v":[catId,…]}}
-// Mehrere Themen an einem Vers erscheinen als Streifen nebeneinander (Reihenfolge = Themenliste).
+// Mehrere Themen an einem Vers: der Vers wird in gleich grosse Flächen geteilt (Reihenfolge = Themenliste).
 const HL_KEY='bible-highlights';
 const HL_COLORS=['#f2c500','#4caf50','#2196f3','#e91e63','#ff9800','#9c27b0','#00a39a','#f44336','#8d6e63','#78909c'];
 function hlLoad(){const d=rawLSget(HL_KEY);return{cats:Array.isArray(d?.cats)?d.cats:[],verses:(d&&typeof d.verses==='object'&&d.verses)||{}}}
 function hlSave(d){rawLSset(HL_KEY,d)}
 function hlKey(bk,c,v){return`${bk}:${c}:${v}`}
 function hlRgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
-// Hintergrund eines markierten Verses: eine Farbe flächig, mehrere als senkrechte Streifen
-function hlStyle(colors){
-  if(!colors.length)return null;
-  const a=0.34,base={borderRadius:3,WebkitBoxDecorationBreak:'clone',boxDecorationBreak:'clone',padding:'1px 0'};
-  if(colors.length===1)return{...base,background:hlRgba(colors[0],a)};
-  const W=12,stops=colors.map((c,i)=>`${hlRgba(c,a)} ${i*W}px ${(i+1)*W}px`).join(',');
-  return{...base,backgroundImage:`repeating-linear-gradient(90deg,${stops})`};
-}
+// Hintergrund eines markierten Verses: eine Farbe flächig über den ganzen Vers. Bei mehreren
+// Themen wird der Vers in so viele Flächen geteilt (Wörter gleichmässig verteilt, in Lese-
+// richtung nebeneinander) — erst bei vielen Themen wirkt das wie Streifen. `hlSeg` liefert
+// die Fläche eines Wortes.
+const HL_ALPHA=0.34;
+const HL_BOX={borderRadius:3,WebkitBoxDecorationBreak:'clone',boxDecorationBreak:'clone',padding:'1px 0'};
+function hlStyle(colors){return colors.length===1?{...HL_BOX,background:hlRgba(colors[0],HL_ALPHA)}:null}
+function hlSeg(pos,nWords,n){return Math.min(n-1,Math.floor(pos*n/Math.max(1,nWords)))}
 
 function nbDate(ts){
   try{return new Date(ts).toLocaleString(_lang,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}
@@ -6467,7 +6467,10 @@ function App({data}){
       const vTap=!!(deText||xr);
       const vOpen=expandedVerses.has(verse.n);
       const vBms=namedBms.filter(b=>{const p=nbPos(b);return p&&p.bk===bookNr&&p.c===chapNum&&p.v===verse.n});
-      const vHl=hlStyle(hlColorsFor(bookNr,chapNum,verse.n));
+      const vHlCols=hlColorsFor(bookNr,chapNum,verse.n);
+      const vHl=hlStyle(vHlCols);
+      const vHlN=vHlCols.length>1?verse.text.split(/\s+/).filter(Boolean).length:0;
+      const segBg=p=>vHlN&&p>=0?hlRgba(vHlCols[hlSeg(p,vHlN,vHlCols.length)],HL_ALPHA):null;
       const chNotes=chapVerseNotes;
       const vNoteStart=chNotes.filter(n=>n.v===verse.n);
       const vNoteEnd=showNotes?chNotes.filter(n=>(n.v2||n.v)===verse.n):[];
@@ -6496,7 +6499,8 @@ function App({data}){
         {vNoteStart.length>0&&<span style={{fontSize:'0.7em',cursor:'pointer',marginRight:2}} onClick={()=>openNote(vNoteStart[0])}>📝</span>}
 
         {verse.text.split(/(\s+)/).map((token,i)=>{
-          if(/^\s+$/.test(token))return <span key={i} style={bridgeSpan.has(wordIdx-1)&&bridgeSpan.has(wordIdx)?S.phraseBridge:undefined}> </span>;
+          if(/^\s+$/.test(token)){const sb=segBg(wordIdx-1);const br=bridgeSpan.has(wordIdx-1)&&bridgeSpan.has(wordIdx)?S.phraseBridge:null;
+            return <span key={i} style={sb||br?{...br,...(sb?{background:sb}:{})}:undefined}> </span>;}
           const pos=wordIdx++;
           const hl=isVA&&pos===tts.activeWordIdx?'tts-highlight':'';
           const el=(()=>{
@@ -6549,7 +6553,9 @@ function App({data}){
           })();
           const el2=occCur&&occCur.v===verse.n&&occCur.nr===bookNr&&occCur.c===chapNum&&useAnno&&getAnnotation(annotations,bookName,chapNum,verse.n,pos)?.anno.lemma===occNav.lemma
             ?<span key={i} style={{background:'var(--t-accent-bg)',boxShadow:'0 0 0 2px var(--t-accent)',borderRadius:3}}>{el}</span>:el;
-          return bridgeGap.has(pos)?<span key={i} style={S.phraseBridge}>{el2}</span>:el2;
+          const sb=segBg(pos);
+          const el3=sb?<span key={i} style={{...HL_BOX,padding:0,borderRadius:0,background:sb}}>{el2}</span>:el2;
+          return bridgeGap.has(pos)?<span key={i} style={S.phraseBridge}>{el3}</span>:el3;
         })}{' '}
       </span>
       {showDe&&deText&&<div dir="auto" style={{...S.deVerse,fontSize:deSize,lineHeight:lineHeightTr,cursor:'pointer'}} onClick={()=>setDePrompt(showAllDe?'hide':'show')}>{deText}</div>}
